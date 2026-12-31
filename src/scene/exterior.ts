@@ -69,19 +69,19 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
     group.add(post);
   }
 
-  // NO upper neighbor balcony! Instead: 1957 Swedish roof eaves overhang above Floor 3 (matches utomhus-1.webp!)
+  // 1957 Swedish roof eaves overhang above Floor 3
   const eaves = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, APARTMENT_DEPTH + 0.8), whiteRailingMat);
   eaves.position.set(-0.22, CEILING_HEIGHT + 0.18, APARTMENT_DEPTH / 2);
   const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, APARTMENT_DEPTH + 0.8), roofTileMat);
   roofTrim.position.set(-0.2, CEILING_HEIGHT + 0.34, APARTMENT_DEPTH / 2);
   group.add(eaves, roofTrim);
 
-  // Lower-floor neighbor balcony directly below us (Floor 2 at y = -3.2m) so looking down feels 3 floors high!
+  // Lower-floor neighbor balcony directly below (Floor 2)
   const lowerBalcony = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.95, 2.72), whiteRailingMat);
   lowerBalcony.position.set(-0.68, -3.2 + 0.44, 2.15);
   group.add(lowerBalcony);
 
-  // ===================== BUILDING LOWER 2 FLOORS (Vån 1 & 2, 6.4m tall yellow brick) =====================
+  // ===================== BUILDING LOWER 2 FLOORS (Vån 1 & 2, 6.4m yellow brick) =====================
   const lowerBuilding = new THREE.Mesh(
     new THREE.BoxGeometry(APARTMENT_WIDTH + 0.5, FLOOR_LEVEL_HEIGHT, APARTMENT_DEPTH + 0.5),
     brickMat
@@ -90,59 +90,103 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   lowerBuilding.receiveShadow = true;
   group.add(lowerBuilding);
 
-  // ===================== REAL GOOGLE STREET VIEW BACKDROPS (UNIQUE DIRECTIONS, ELEVATED FOR FLOOR 3) =====================
-  function addBackdrop(
-    tex: THREE.Texture,
-    w: number,
-    h: number,
-    x: number,
-    y: number,
-    z: number,
-    rotY: number
-  ) {
-    const mat = new THREE.MeshBasicMaterial({ map: tex, color: 0xffffff });
+  // ===================== SEAMLESS CURVED 360° HIGH-RES 3RD-FLOOR PANORAMA CYLINDER =====================
+  // Each quadrant wraps smoothly around the apartment with ZERO flat billboard corners or pixelation!
+  const cx = APARTMENT_WIDTH / 2;
+  const cz = APARTMENT_DEPTH / 2;
+  const panoRadius = 38;
+  const panoHeight = 28;
+  const panoY = 3.2;
+
+  function addCurvedPanorama(tex: THREE.Texture, thetaStart: number, thetaLength: number) {
+    // Flip horizontally on BackSide cylinder so image reads naturally from inside
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, color: 0xffffff });
     backdropMats.push(mat);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    mesh.position.set(x, y, z);
-    mesh.rotation.y = rotY;
+    const geo = new THREE.CylinderGeometry(panoRadius, panoRadius, panoHeight, 32, 1, true, thetaStart, thetaLength);
+    // Flip UVs horizontally for inside view
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setX(i, 1 - uv.getX(i));
+    }
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(cx, panoY, cz);
     group.add(mesh);
   }
 
-  // West/SW ONLY: sister brick building (22A-E) + birch/pine hill
-  addBackdrop(textures.viewWest, 38, 24, -18.5, 2.2, 3.2, Math.PI / 2);
+  // Three.js CylinderGeometry: theta=0 is +Z, theta=PI/2 is +X (East), theta=PI is -Z (North), theta=3PI/2 is -X (West)
+  // West/Balcony quadrant (facing -X): Mariekäll 3rd-floor balcony panorama
+  addCurvedPanorama(textures.viewWest, Math.PI * 1.25, Math.PI * 0.5);
+  // North/Living-room top window quadrant (facing -Z): Swedish birch/oak treetops & roofs
+  addCurvedPanorama(textures.viewNorth, Math.PI * 0.75, Math.PI * 0.5);
+  // East/Kitchen & right bedroom quadrant (facing +X): Red-tiled villas & Swedish flagpole
+  addCurvedPanorama(textures.viewEast, Math.PI * 0.25, Math.PI * 0.5);
+  // South quadrant (behind stairwell): lush Swedish treetops
+  addCurvedPanorama(textures.viewNorth, -Math.PI * 0.25, Math.PI * 0.5);
 
-  // East/NE: red-tiled villas, Swedish flagpole, lush green hedges
-  addBackdrop(textures.viewEast, 36, 22, 28.5, 2.0, 3.2, -Math.PI / 2);
-
-  // North/NW: green trees, hedges, street & rooftops
-  addBackdrop(textures.viewNorth, 38, 24, 5.0, 2.2, -17.5, 0);
-
-  // South: lush green trees (NO duplicate 22A-E!)
-  addBackdrop(textures.viewNorth, 38, 24, 5.0, 2.2, 25.5, Math.PI);
-
-  // ===================== GROUND (6.4m below Floor 3!) =====================
+  // ===================== GROUND & 3D FOREGROUND PARALLAX TREES (BELOW 3RD FLOOR!) =====================
   const groundY = -FLOOR_LEVEL_HEIGHT;
-  const grassMat = new THREE.MeshStandardMaterial({ color: 0x5c7c47, roughness: 0.95 });
+  const grassMat = new THREE.MeshStandardMaterial({ color: 0x567841, roughness: 0.95 });
   const ground = new THREE.Mesh(new THREE.CircleGeometry(75, 48), grassMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(5, groundY, 3);
+  ground.position.set(cx, groundY, cz);
   ground.receiveShadow = true;
   group.add(ground);
 
-  const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x3f5e30, roughness: 0.92 });
-  for (let i = 0; i < 6; i++) {
-    const hedge = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.5, 2.8), hedgeMat);
-    hedge.position.set(-2.6, groundY + 0.75, -2.0 + i * 3.1);
-    group.add(hedge);
+  const birchTrunkMat = new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.85 });
+  const pineTrunkMat = new THREE.MeshStandardMaterial({ color: 0x6b5340, roughness: 0.9 });
+  const foliageLight = new THREE.MeshStandardMaterial({ color: 0x4b7d3b, roughness: 0.86 });
+  const foliageDark = new THREE.MeshStandardMaterial({ color: 0x2d5830, roughness: 0.88 });
+
+  // Tall 3D birch & spruce treetops rising near the 3rd-floor windows for true 3D depth parallax!
+  const treeSpots: [number, number, number, boolean][] = [
+    [-7.5, -2.5, 9.2, true],
+    [-10.5, 5.5, 10.5, false],
+    [-6.8, 9.8, 8.6, true],
+    [17.5, -1.5, 9.0, true],
+    [18.0, 7.5, 8.5, false],
+    [3.5, -9.5, 9.4, true],
+    [9.5, -10.5, 9.8, false],
+  ];
+
+  for (const [tx, tz, th, isBirch] of treeSpots) {
+    const tGroup = new THREE.Group();
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.24, th * 0.6, 8),
+      isBirch ? birchTrunkMat : pineTrunkMat
+    );
+    trunk.position.y = th * 0.3;
+    tGroup.add(trunk);
+
+    if (isBirch) {
+      for (const [ox, oy, oz, rad] of [
+        [0, th * 0.72, 0, 1.85],
+        [0.75, th * 0.8, 0.4, 1.35],
+        [-0.65, th * 0.78, -0.45, 1.4],
+      ]) {
+        const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 1), foliageLight);
+        crown.position.set(ox, oy, oz);
+        tGroup.add(crown);
+      }
+    } else {
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.0, th * 0.42, 9), foliageDark);
+      c1.position.y = th * 0.56;
+      const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.5, th * 0.38, 9), foliageDark);
+      c2.position.y = th * 0.78;
+      tGroup.add(c1, c2);
+    }
+    tGroup.position.set(tx, groundY, tz);
+    group.add(tGroup);
   }
 
   // ===================== SKY DOME =====================
   const skyMat = new THREE.MeshBasicMaterial({
-    color: 0x8cc3f2,
+    color: 0x7cb9f0,
     side: THREE.BackSide,
   });
   const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(80, 24, 16), skyMat);
-  skyMesh.position.set(5, 0, 3);
+  skyMesh.position.set(cx, 0, cz);
   group.add(skyMesh);
 
   return { group, skyMesh, skyMat, backdropMats };
