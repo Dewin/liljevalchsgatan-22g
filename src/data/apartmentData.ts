@@ -20,11 +20,11 @@ export const ROOMS: RoomDefinition[] = [
   {
     id: 'trapphus',
     name: 'Trapphus 22G',
-    minX: 4.3,
-    maxX: 7.4,
+    minX: 3.1,
+    maxX: 6.4,
     minZ: 6.45,
-    maxZ: 10.8,
-    spawn: [5.68, 7.15],
+    maxZ: 10.95,
+    spawn: [5.5, 7.25],
     color: '#d6d3d1',
   },
   {
@@ -247,16 +247,16 @@ export const PHOTO_VIEWPOINTS: PhotoViewpoint[] = [
 ];
 
 export function getRoomAt(localX: number, localZ: number, playerFootY = 0): RoomDefinition {
-  if (localZ > 6.45 && localX >= 4.2 && localX <= 7.5) {
+  if (localZ > 6.45 && localX >= 3.0 && localX <= 6.5) {
     const floorNum = playerFootY > -1.2 ? 3 : playerFootY > -4.4 ? 2 : 1;
     return {
       id: 'trapphus',
       name: `Trapphus 22G (Vån ${floorNum})`,
-      minX: 4.3,
-      maxX: 7.4,
+      minX: 3.1,
+      maxX: 6.4,
       minZ: 6.45,
-      maxZ: 10.8,
-      spawn: [5.68, 7.15],
+      maxZ: 10.95,
+      spawn: [5.5, 7.25],
       color: '#d6d3d1',
     };
   }
