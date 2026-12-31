@@ -1,6 +1,7 @@
 import './style.css';
 import * as THREE from 'three';
-import { getRoomAt } from './data/apartmentData';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { getRoomAt, WORLD_SCALE_XZ } from './data/apartmentData';
 import { buildArchitecture } from './scene/architecture';
 import { buildExterior } from './scene/exterior';
 import { buildFurniture } from './scene/furniture';
@@ -13,32 +14,43 @@ import { HudController } from './ui/hud';
 
 const app = document.getElementById('app')!;
 
-// Renderer
+// Renderer with calibrated physical lighting & ACES Filmic tone mapping
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.02;
 app.appendChild(renderer.domElement);
 
-// Scene & Camera
+// Scene & Camera (55 deg natural architectural FOV)
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.08, 160);
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.08, 180);
 
-// Build World
+// Physical IBL Environment Map for realistic reflections on mirrors, chrome, marble & glass!
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envTex;
+scene.environmentIntensity = 0.55;
+pmrem.dispose();
+
+// Build World inside scaled root (14% airier horizontal dimensions)
+const worldRoot = new THREE.Group();
+worldRoot.scale.set(WORLD_SCALE_XZ, 1, WORLD_SCALE_XZ);
+scene.add(worldRoot);
+
 const textures = createApartmentTextures();
 const arch = buildArchitecture(textures);
 const exterior = buildExterior(textures);
 const furniture = buildFurniture(textures);
 const markers = buildMarkers();
 
-scene.add(arch.group);
-scene.add(arch.ceilingGroup);
-scene.add(exterior.group);
-scene.add(furniture.group);
-scene.add(markers.group);
+worldRoot.add(arch.group);
+worldRoot.add(arch.ceilingGroup);
+worldRoot.add(exterior.group);
+worldRoot.add(furniture.group);
+worldRoot.add(markers.group);
 
 const lighting = createLighting(scene, exterior, furniture);
 const audio = new AmbientAudio();
@@ -69,6 +81,7 @@ const hud = new HudController(app, {
   onToggleLighting: () => {
     const next = lighting.mode === 'day' ? 'evening' : 'day';
     lighting.setMode(next);
+    scene.environmentIntensity = next === 'evening' ? 0.25 : 0.55;
     return next;
   },
   onToggleView: () => {
@@ -82,7 +95,7 @@ const hud = new HudController(app, {
     return next;
   },
   onTeleportRoom: (x, z, lookAt) => {
-    controls.teleportTo(x, z, lookAt);
+    controls.teleportToLocal(x, z, lookAt);
   },
 });
 
@@ -98,7 +111,6 @@ function handleInteractHit(hit: THREE.Intersection) {
   }
 }
 
-// Click to interact with doors, photo orbs, or memory notes
 renderer.domElement.addEventListener('click', (e) => {
   if (controls.wasDrag || hud.isModalOpen()) return;
   const rect = renderer.domElement.getBoundingClientRect();
@@ -106,17 +118,16 @@ renderer.domElement.addEventListener('click', (e) => {
   pointerVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointerVec, camera);
   const hits = raycaster.intersectObjects(clickableObjects, true);
-  if (hits.length > 0 && hits[0].distance < (controls.mode === 'fps' ? 4.5 : 30)) {
+  if (hits.length > 0 && hits[0].distance < (controls.mode === 'fps' ? 5.0 : 35)) {
     handleInteractHit(hits[0]);
   }
 });
 
-// Press E to interact with whatever is centered in view
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyE' && controls.mode === 'fps' && !hud.isModalOpen()) {
     raycaster.setFromCamera(centerVec, camera);
     const hits = raycaster.intersectObjects(clickableObjects, true);
-    if (hits.length > 0 && hits[0].distance < 3.6) {
+    if (hits.length > 0 && hits[0].distance < 4.0) {
       handleInteractHit(hits[0]);
     }
   }
@@ -135,7 +146,6 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
 
-  // Sync mobile touch joystick
   controls.touchMoveX = hud.joystickX;
   controls.touchMoveY = hud.joystickY;
 
@@ -143,7 +153,6 @@ function animate() {
     controls.update(dt);
   }
 
-  // Smoothly animate doors
   let balconyOpen = false;
   for (const door of arch.doors) {
     const target = door.isOpen ? door.openAngle : door.closedAngle;
@@ -152,23 +161,21 @@ function animate() {
     if (door.isBalcony && door.isOpen) balconyOpen = true;
   }
 
-  // Ambient breeze when on balcony or when balcony door is open
-  const isOnBalcony = controls.playerPos.x < 0;
+  const localPos = controls.getLocalPosition();
+  const isOnBalcony = localPos.x < 0;
   audio.setBreezeLevel(isOnBalcony ? 1.0 : balconyOpen ? 0.35 : 0);
 
-  // Animate markers & candle flicker
   markers.update(elapsed);
   lighting.update(elapsed);
 
-  // Update HUD room name, minimap, and center hover prompt
-  const room = getRoomAt(controls.playerPos.x, controls.playerPos.z);
+  const room = getRoomAt(localPos.x, localPos.z);
   hud.setRoomName(room.name);
-  hud.drawMinimap(controls.playerPos.x, controls.playerPos.z, controls.yaw);
+  hud.drawMinimap(localPos.x, localPos.z, controls.yaw);
 
   if (controls.mode === 'fps' && !hud.isModalOpen()) {
     raycaster.setFromCamera(centerVec, camera);
     const hits = raycaster.intersectObjects(clickableObjects, true);
-    if (hits.length > 0 && hits[0].distance < 3.4) {
+    if (hits.length > 0 && hits[0].distance < 3.8) {
       const data = hits[0].object.userData;
       if (data?.doorId) {
         const door = arch.doors.find((d) => d.id === data.doorId);

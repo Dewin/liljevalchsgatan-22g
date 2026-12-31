@@ -1,19 +1,25 @@
 import * as THREE from 'three';
-import { APARTMENT_DEPTH, APARTMENT_WIDTH } from '../data/apartmentData';
+import { APARTMENT_DEPTH, APARTMENT_WIDTH, WORLD_SCALE_XZ } from '../data/apartmentData';
 import { BoxCollider, ViewMode } from '../types';
 import { AmbientAudio } from './audio';
 
 export class ApartmentControls {
   public mode: ViewMode = 'fps';
-  public yaw = 0; // radians, 0 looks toward -Z (north/top of floorplan)
-  public pitch = -0.05;
-  public playerPos = new THREE.Vector3(5.68, 1.62, 5.25); // Start in Hall looking inward!
+  public yaw = 0;
+  public pitch = -0.02;
+
+  private readonly S = WORLD_SCALE_XZ;
+  private readonly eyeHeight = 1.46; // Naturlig ögonhöjd i 3D (känns inte för högt upp!)
+  private readonly playerRadius = 0.22;
+  private readonly moveSpeed = 2.65;
+
+  public playerPos = new THREE.Vector3(5.68 * WORLD_SCALE_XZ, 1.46, 5.25 * WORLD_SCALE_XZ);
 
   // Dollhouse orbit state
-  private orbitTarget = new THREE.Vector3(APARTMENT_WIDTH / 2, 0.5, APARTMENT_DEPTH / 2);
+  private orbitTarget = new THREE.Vector3((APARTMENT_WIDTH / 2) * WORLD_SCALE_XZ, 0.5, (APARTMENT_DEPTH / 2) * WORLD_SCALE_XZ);
   private orbitTheta = -0.55;
   private orbitPhi = 0.88;
-  private orbitRadius = 12.8;
+  private orbitRadius = 14.5;
 
   private keys = new Set<string>();
   private isDragging = false;
@@ -23,13 +29,8 @@ export class ApartmentControls {
   private pointerDownY = 0;
   public wasDrag = false;
 
-  // Touch virtual joystick vector (-1..1)
   public touchMoveX = 0;
   public touchMoveY = 0;
-
-  private readonly playerRadius = 0.24;
-  private readonly eyeHeight = 1.62;
-  private readonly moveSpeed = 2.65;
 
   constructor(
     private camera: THREE.PerspectiveCamera,
@@ -96,7 +97,7 @@ export class ApartmentControls {
       (e) => {
         if (this.mode === 'dollhouse') {
           e.preventDefault();
-          this.orbitRadius = THREE.MathUtils.clamp(this.orbitRadius + e.deltaY * 0.01, 6.5, 22);
+          this.orbitRadius = THREE.MathUtils.clamp(this.orbitRadius + e.deltaY * 0.01, 7.5, 25);
         }
       },
       { passive: false }
@@ -112,12 +113,14 @@ export class ApartmentControls {
     this.applyCamera();
   }
 
-  public teleportTo(x: number, z: number, lookAt?: [number, number, number]) {
-    this.playerPos.set(x, this.eyeHeight, z);
-    if (lookAt) {
-      const dx = lookAt[0] - x;
-      const dz = lookAt[2] - z;
-      const dy = lookAt[1] - this.eyeHeight;
+  public teleportToLocal(localX: number, localZ: number, localLookAt?: [number, number, number]) {
+    const wx = localX * this.S;
+    const wz = localZ * this.S;
+    this.playerPos.set(wx, this.eyeHeight, wz);
+    if (localLookAt) {
+      const dx = localLookAt[0] * this.S - wx;
+      const dz = localLookAt[2] * this.S - wz;
+      const dy = localLookAt[1] - this.eyeHeight;
       this.yaw = Math.atan2(-dx, -dz);
       const horiz = Math.hypot(dx, dz);
       this.pitch = THREE.MathUtils.clamp(Math.atan2(dy, horiz), -1.1, 1.1);
@@ -128,11 +131,20 @@ export class ApartmentControls {
     this.applyCamera();
   }
 
-  private collidesAt(x: number, z: number): boolean {
-    const r = this.playerRadius;
+  public getLocalPosition(): { x: number; z: number } {
+    return {
+      x: this.playerPos.x / this.S,
+      z: this.playerPos.z / this.S,
+    };
+  }
+
+  private collidesAt(worldX: number, worldZ: number): boolean {
+    const lx = worldX / this.S;
+    const lz = worldZ / this.S;
+    const lr = this.playerRadius / this.S;
     for (const c of this.colliders) {
       if (c.active === false) continue;
-      if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) {
+      if (lx + lr > c.minX && lx - lr < c.maxX && lz + lr > c.minZ && lz - lr < c.maxZ) {
         return true;
       }
     }

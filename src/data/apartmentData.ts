@@ -2,7 +2,8 @@ import { PhotoViewpoint, RoomDefinition } from '../types';
 
 export const APARTMENT_WIDTH = 10.05;
 export const APARTMENT_DEPTH = 6.45;
-export const CEILING_HEIGHT = 2.5;
+export const CEILING_HEIGHT = 2.68; // 1950-tals takhöjd för luftigare rumskänsla
+export const WORLD_SCALE_XZ = 1.14; // Skalar upp planmåtten 14% för naturlig rymd i 3D
 export const FLOOR_LEVEL_HEIGHT = 3.2; // Våning 2 höjd över mark
 
 export const ROOMS: RoomDefinition[] = [
@@ -95,8 +96,8 @@ export const PHOTO_VIEWPOINTS: PhotoViewpoint[] = [
     title: 'Vardagsrum — överblick',
     description: 'Soffan, tavlorna, skrivbordet vid fönstret och utgången till balkongen.',
     photoUrl: './photos/vardagsrum-1.webp',
-    position: [4.55, 1.35, 3.1],
-    lookAt: [1.5, 1.25, 1.4],
+    position: [4.55, 1.3, 3.1],
+    lookAt: [1.5, 1.2, 1.4],
   },
   {
     id: 'vp-vardagsrum-2',
@@ -104,8 +105,8 @@ export const PHOTO_VIEWPOINTS: PhotoViewpoint[] = [
     title: 'Vardagsrum — mot balkongen',
     description: 'TV-bänken med blå LED-belysning, soffbordet och ljusinsläppet från balkongen.',
     photoUrl: './photos/vardagsrum-2.webp',
-    position: [4.1, 1.35, 2.25],
-    lookAt: [0.3, 1.25, 2.0],
+    position: [4.1, 1.3, 2.25],
+    lookAt: [0.3, 1.2, 2.0],
   },
   {
     id: 'vp-kok-1',
@@ -113,8 +114,8 @@ export const PHOTO_VIEWPOINTS: PhotoViewpoint[] = [
     title: 'Kök — bänk, ugn & fönster',
     description: 'Vita köksluckor, marmorbänk, inbyggd ugn/mikro och mörkgrått klinkergolv.',
     photoUrl: './photos/kok-1.webp',
-    position: [7.55, 1.35, 2.2],
-    lookAt: [9.2, 1.3, 0.9],
+    position: [7.55, 1.3, 2.2],
+    lookAt: [9.2, 1.25, 0.9],
   },
   {
     id: 'vp-kok-2',
@@ -122,8 +123,8 @@ export const PHOTO_VIEWPOINTS: PhotoViewpoint[] = [
     title: 'Kök — spis, fläkt & skylt',
     description: 'Svart vinklad fläkt, spishäll och välkomstskylten för Liljevalchsgatan 22G.',
     photoUrl: './photos/kok-2.webp',
-    position: [8.45, 1.35, 1.65],
-    lookAt: [7.15, 1.3, 0.85],
+    position: [8.45, 1.3, 1.65],
+    lookAt: [7.15, 1.25, 0.85],
   },
   {
     id: 'vp-kok-3',
@@ -131,8 +132,8 @@ export const PHOTO_VIEWPOINTS: PhotoViewpoint[] = [
     title: 'Kök — matplatsen',
     description: 'Matbordet vid fönstret med ljusgrå strukturtapet och taklampan.',
     photoUrl: './photos/kok-3.webp',
-    position: [8.1, 1.35, 1.15],
-    lookAt: [9.5, 1.2, 2.35],
+    position: [8.1, 1.3, 1.15],
+    lookAt: [9.5, 1.15, 2.35],
   },
   {
     id: 'vp-sovrum-v-1',
@@ -140,8 +141,8 @@ export const PHOTO_VIEWPOINTS: PhotoViewpoint[] = [
     title: 'Sovrum (vänster) — 3D-vägg & säng',
     description: 'Den vågiga 3D-fondväggen, grå sänggavel och IKEA PS-lampan i taket.',
     photoUrl: './photos/sovrum-vanster-1.webp',
-    position: [3.45, 1.35, 5.2],
-    lookAt: [0.5, 1.2, 5.0],
+    position: [3.45, 1.3, 5.2],
+    lookAt: [0.5, 1.15, 5.0],
   },
   {
     id: 'vp-sovrum-h-1',
@@ -149,8 +150,8 @@ export const PHOTO_VIEWPOINTS: PhotoViewpoint[] = [
     title: 'Sovrum (höger) — 3D-knut & fönster',
     description: 'Sängen vid fönstret och den stora 3D-fondväggen till höger.',
     photoUrl: './photos/sovrum-hoger-1.webp',
-    position: [7.45, 1.35, 4.35],
-    lookAt: [9.5, 1.2, 5.6],
+    position: [7.45, 1.3, 4.35],
+    lookAt: [9.5, 1.15, 5.6],
   },
   {
     id: 'vp-sovrum-h-2',
@@ -158,8 +159,8 @@ export const PHOTO_VIEWPOINTS: PhotoViewpoint[] = [
     title: 'Sovrum (höger) — spegelgarderob',
     description: 'Skjutdörrsgarderoben med spegelglas och öppningen ut mot hallen.',
     photoUrl: './photos/sovrum-hoger-2.webp',
-    position: [8.85, 1.35, 4.75],
-    lookAt: [7.1, 1.3, 4.7],
+    position: [8.85, 1.3, 4.75],
+    lookAt: [7.1, 1.25, 4.7],
   },
   {
     id: 'vp-utomhus',
@@ -167,14 +168,14 @@ export const PHOTO_VIEWPOINTS: PhotoViewpoint[] = [
     title: 'Huset utifrån — Liljevalchsgatan 22G',
     description: 'Brf Källunden (1957) i Mariekäll, Södertälje — tegelfasaden och balkongerna.',
     photoUrl: './photos/utomhus-1.webp',
-    position: [-0.8, 1.35, 1.35],
-    lookAt: [-2.5, 1.2, 1.35],
+    position: [-0.8, 1.3, 1.35],
+    lookAt: [-2.5, 1.15, 1.35],
   },
 ];
 
-export function getRoomAt(x: number, z: number): RoomDefinition {
+export function getRoomAt(localX: number, localZ: number): RoomDefinition {
   for (const r of ROOMS) {
-    if (x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ) {
+    if (localX >= r.minX && localX <= r.maxX && localZ >= r.minZ && localZ <= r.maxZ) {
       return r;
     }
   }

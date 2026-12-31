@@ -19,45 +19,54 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   const H = CEILING_HEIGHT;
   const WALL_OUTER = 0.2;
 
-  const whiteWallMat = new THREE.MeshStandardMaterial({ color: 0xf4f5f7, roughness: 0.88 });
+  const whiteWallMat = new THREE.MeshStandardMaterial({
+    color: 0xf4f6f8,
+    roughness: 0.86,
+    bumpMap: textures.plasterBump,
+    bumpScale: 0.004,
+  });
   const kitchenWallMat = new THREE.MeshStandardMaterial({
     map: textures.kitchenWallpaper,
-    roughness: 0.82,
-    color: 0xf0f3f7,
+    normalMap: textures.kitchenWallpaperNormal,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughness: 0.78,
+    color: 0xf2f5f9,
   });
   const bathWallMat = new THREE.MeshStandardMaterial({
     map: textures.bathroomWallTile,
-    roughness: 0.35,
+    roughness: 0.22,
+    metalness: 0.05,
   });
   const saunaWallMat = new THREE.MeshStandardMaterial({
     map: textures.saunaWood,
-    roughness: 0.72,
+    roughness: 0.7,
   });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
+  const radiatorMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.28, metalness: 0.15 });
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0xdcf0ff,
+    color: 0xe6f4ff,
     transparent: true,
-    opacity: 0.22,
-    roughness: 0.08,
-    metalness: 0.05,
-    transmission: 0.1,
+    opacity: 0.18,
+    roughness: 0.05,
+    metalness: 0.08,
+    reflectivity: 0.9,
   });
   const frostedGlassMat = new THREE.MeshStandardMaterial({
     color: 0xe6f1f8,
     transparent: true,
     opacity: 0.72,
-    roughness: 0.75,
+    roughness: 0.7,
   });
-  const saunaGlassMat = new THREE.MeshStandardMaterial({
+  const saunaGlassMat = new THREE.MeshPhysicalMaterial({
     color: 0x6b4b30,
     transparent: true,
-    opacity: 0.42,
-    roughness: 0.12,
-    metalness: 0.1,
+    opacity: 0.38,
+    roughness: 0.08,
+    metalness: 0.12,
   });
-  const doorWoodMat = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.45 });
-  const entranceDoorMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.55 });
-  const handleMat = new THREE.MeshStandardMaterial({ color: 0xd4d8de, metalness: 0.8, roughness: 0.25 });
+  const doorWoodMat = new THREE.MeshStandardMaterial({ color: 0xfbfcfd, roughness: 0.38 });
+  const entranceDoorMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.52 });
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.18 });
 
   function addBox(
     x1: number,
@@ -88,6 +97,43 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       });
     }
     return mesh;
+  }
+
+  function addBaseboard(x1: number, z1: number, x2: number, z2: number) {
+    const isX = Math.abs(x2 - x1) > Math.abs(z2 - z1);
+    const len = isX ? Math.abs(x2 - x1) : Math.abs(z2 - z1);
+    const mesh = new THREE.Mesh(
+      isX ? new THREE.BoxGeometry(len, 0.085, 0.022) : new THREE.BoxGeometry(0.022, 0.085, len),
+      trimMat
+    );
+    mesh.position.set((x1 + x2) / 2, 0.0425, (z1 + z2) / 2);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+
+  function addRadiator(x: number, z: number, length: number, along: 'x' | 'z') {
+    const rGroup = new THREE.Group();
+    const body = new THREE.Mesh(
+      along === 'x' ? new THREE.BoxGeometry(length, 0.56, 0.09) : new THREE.BoxGeometry(0.09, 0.56, length),
+      radiatorMat
+    );
+    body.castShadow = true;
+    body.receiveShadow = true;
+    rGroup.add(body);
+    // Vertical fin ribs for realism
+    const ribs = Math.floor(length / 0.07);
+    for (let i = 0; i < ribs; i++) {
+      const offset = -length / 2 + 0.04 + i * 0.07;
+      const rib = new THREE.Mesh(
+        along === 'x' ? new THREE.BoxGeometry(0.015, 0.52, 0.1) : new THREE.BoxGeometry(0.1, 0.52, 0.015),
+        trimMat
+      );
+      if (along === 'x') rib.position.x = offset;
+      else rib.position.z = offset;
+      rGroup.add(rib);
+    }
+    rGroup.position.set(x, 0.44, z);
+    group.add(rGroup);
   }
 
   function addFloor(
@@ -122,40 +168,39 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     const cx = (x1 + x2) / 2;
     const cz = (z1 + z2) / 2;
 
-    // Glass pane
     const paneGeo = isXAligned
-      ? new THREE.BoxGeometry(length, h, 0.03)
-      : new THREE.BoxGeometry(0.03, h, length);
+      ? new THREE.BoxGeometry(length, h, 0.025)
+      : new THREE.BoxGeometry(0.025, h, length);
     const pane = new THREE.Mesh(paneGeo, frosted ? frostedGlassMat : glassMat);
     pane.position.set(cx, sillY + h / 2, cz);
     group.add(pane);
 
-    // Frame + mullion
-    const frameThick = 0.05;
-    const depth = 0.16;
+    const frameThick = 0.055;
+    const depth = 0.18;
+    const sillMat = new THREE.MeshStandardMaterial({ map: textures.marble, roughness: 0.25 });
     const frameGroup = new THREE.Group();
     if (isXAligned) {
       const topBar = new THREE.Mesh(new THREE.BoxGeometry(length, frameThick, depth), trimMat);
       topBar.position.set(cx, topY - frameThick / 2, cz);
-      const botBar = new THREE.Mesh(new THREE.BoxGeometry(length + 0.08, 0.04, depth + 0.1), trimMat);
-      botBar.position.set(cx, sillY, cz + (cz < 1 ? 0.05 : -0.05));
+      const botBar = new THREE.Mesh(new THREE.BoxGeometry(length + 0.1, 0.04, depth + 0.12), sillMat);
+      botBar.position.set(cx, sillY, cz + (cz < 1 ? 0.06 : -0.06));
       const leftBar = new THREE.Mesh(new THREE.BoxGeometry(frameThick, h, depth), trimMat);
       leftBar.position.set(Math.min(x1, x2) + frameThick / 2, sillY + h / 2, cz);
       const rightBar = new THREE.Mesh(new THREE.BoxGeometry(frameThick, h, depth), trimMat);
       rightBar.position.set(Math.max(x1, x2) - frameThick / 2, sillY + h / 2, cz);
-      const midBar = new THREE.Mesh(new THREE.BoxGeometry(0.04, h, 0.08), trimMat);
+      const midBar = new THREE.Mesh(new THREE.BoxGeometry(0.045, h, 0.09), trimMat);
       midBar.position.set(cx, sillY + h / 2, cz);
       frameGroup.add(topBar, botBar, leftBar, rightBar, midBar);
     } else {
       const topBar = new THREE.Mesh(new THREE.BoxGeometry(depth, frameThick, length), trimMat);
       topBar.position.set(cx, topY - frameThick / 2, cz);
-      const botBar = new THREE.Mesh(new THREE.BoxGeometry(depth + 0.1, 0.04, length + 0.08), trimMat);
-      botBar.position.set(cx + (cx < 1 ? 0.05 : -0.05), sillY, cz);
+      const botBar = new THREE.Mesh(new THREE.BoxGeometry(depth + 0.12, 0.04, length + 0.1), sillMat);
+      botBar.position.set(cx + (cx < 1 ? 0.06 : -0.06), sillY, cz);
       const leftBar = new THREE.Mesh(new THREE.BoxGeometry(depth, h, frameThick), trimMat);
       leftBar.position.set(cx, sillY + h / 2, Math.min(z1, z2) + frameThick / 2);
       const rightBar = new THREE.Mesh(new THREE.BoxGeometry(depth, h, frameThick), trimMat);
       rightBar.position.set(cx, sillY + h / 2, Math.max(z1, z2) - frameThick / 2);
-      const midBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, h, 0.04), trimMat);
+      const midBar = new THREE.Mesh(new THREE.BoxGeometry(0.09, h, 0.045), trimMat);
       midBar.position.set(cx, sillY + h / 2, cz);
       frameGroup.add(topBar, botBar, leftBar, rightBar, midBar);
     }
@@ -174,10 +219,35 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     style?: 'standard' | 'balcony' | 'sauna' | 'entrance';
     startOpen?: boolean;
   }) {
-    const doorH = 2.08;
+    const doorH = 2.12;
     const thick = 0.05;
     const pivot = new THREE.Group();
     pivot.position.set(opts.hingeX, 0, opts.hingeZ);
+
+    // Door frame casing (dörrfoder) for architectural realism
+    const frameW = 0.055;
+    const frameD = 0.15;
+    const endX = opts.axis === 'x' ? opts.hingeX + opts.width * opts.dir : opts.hingeX;
+    const endZ = opts.axis === 'z' ? opts.hingeZ + opts.width * opts.dir : opts.hingeZ;
+    const midX = (opts.hingeX + endX) / 2;
+    const midZ = (opts.hingeZ + endZ) / 2;
+    if (opts.axis === 'x') {
+      const fTop = new THREE.Mesh(new THREE.BoxGeometry(opts.width + frameW * 2, frameW, frameD), trimMat);
+      fTop.position.set(midX, doorH + frameW / 2, opts.hingeZ);
+      const fL = new THREE.Mesh(new THREE.BoxGeometry(frameW, doorH, frameD), trimMat);
+      fL.position.set(opts.hingeX - frameW * 0.4 * opts.dir, doorH / 2, opts.hingeZ);
+      const fR = new THREE.Mesh(new THREE.BoxGeometry(frameW, doorH, frameD), trimMat);
+      fR.position.set(endX + frameW * 0.4 * opts.dir, doorH / 2, opts.hingeZ);
+      group.add(fTop, fL, fR);
+    } else {
+      const fTop = new THREE.Mesh(new THREE.BoxGeometry(frameD, frameW, opts.width + frameW * 2), trimMat);
+      fTop.position.set(opts.hingeX, doorH + frameW / 2, midZ);
+      const fL = new THREE.Mesh(new THREE.BoxGeometry(frameD, doorH, frameW), trimMat);
+      fL.position.set(opts.hingeX, doorH / 2, opts.hingeZ - frameW * 0.4 * opts.dir);
+      const fR = new THREE.Mesh(new THREE.BoxGeometry(frameD, doorH, frameW), trimMat);
+      fR.position.set(opts.hingeX, doorH / 2, endZ + frameW * 0.4 * opts.dir);
+      group.add(fTop, fL, fR);
+    }
 
     const leafGroup = new THREE.Group();
     const offset = (opts.width / 2) * opts.dir;
@@ -198,24 +268,16 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       handle.position.set(hx, 1.05, hz);
       leafGroup.add(handle);
     } else if (opts.style === 'balcony') {
-      // Bottom white panel + upper glass window (matches vardagsrum photo!)
       const lowerH = 0.85;
       const upperH = doorH - lowerH;
-      const lower = new THREE.Mesh(
-        new THREE.BoxGeometry(thick, lowerH, opts.width),
-        doorWoodMat
-      );
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(thick, lowerH, opts.width), doorWoodMat);
       lower.position.set(0, lowerH / 2, offset);
       leafGroup.add(lower);
 
-      const upperGlass = new THREE.Mesh(
-        new THREE.BoxGeometry(0.025, upperH - 0.1, opts.width - 0.12),
-        glassMat
-      );
+      const upperGlass = new THREE.Mesh(new THREE.BoxGeometry(0.025, upperH - 0.1, opts.width - 0.12), glassMat);
       upperGlass.position.set(0, lowerH + upperH / 2, offset);
       leafGroup.add(upperGlass);
 
-      // Frame strips around glass
       const fTop = new THREE.Mesh(new THREE.BoxGeometry(thick, 0.06, opts.width), trimMat);
       fTop.position.set(0, doorH - 0.03, offset);
       const fSide1 = new THREE.Mesh(new THREE.BoxGeometry(thick, upperH, 0.06), trimMat);
@@ -239,10 +301,22 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       panel.receiveShadow = true;
       leafGroup.add(panel);
 
+      // Decorative recessed panel moldings on white Swedish interior doors (like in sovrum-hoger-2.webp!)
+      if (opts.style === 'standard') {
+        for (const py of [0.58, 1.48]) {
+          const inset = new THREE.Mesh(
+            opts.axis === 'x'
+              ? new THREE.BoxGeometry(opts.width * 0.68, 0.64, thick + 0.01)
+              : new THREE.BoxGeometry(thick + 0.01, 0.64, opts.width * 0.68),
+            new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 })
+          );
+          inset.position.set(opts.axis === 'x' ? offset : 0, py, opts.axis === 'z' ? offset : 0);
+          leafGroup.add(inset);
+        }
+      }
+
       const handle = new THREE.Mesh(
-        opts.axis === 'x'
-          ? new THREE.BoxGeometry(0.12, 0.028, 0.11)
-          : new THREE.BoxGeometry(0.11, 0.028, 0.12),
+        opts.axis === 'x' ? new THREE.BoxGeometry(0.12, 0.026, 0.11) : new THREE.BoxGeometry(0.11, 0.026, 0.12),
         handleMat
       );
       handle.position.set(
@@ -261,7 +335,6 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     pivot.add(leafGroup);
     group.add(pivot);
 
-    // Collider for closed door
     const pad = 0.08;
     const minX =
       opts.axis === 'x' ? Math.min(opts.hingeX, opts.hingeX + opts.width * opts.dir) : opts.hingeX - pad;
@@ -300,156 +373,201 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     });
   }
 
-  // ===================== FLOORS =====================
-  // Vardagsrum
-  addFloor(0, 0, 5.2, 3.75, new THREE.MeshStandardMaterial({ map: textures.livingFloor, roughness: 0.45 }));
-  // Hall + Sauna vestibule
-  addFloor(4.0, 1.9, 6.9, 6.45, new THREE.MeshStandardMaterial({ map: textures.hallFloor, roughness: 0.5 }));
-  // Kök (dark slate tile)
-  addFloor(6.9, 0, 10.05, 3.35, new THREE.MeshStandardMaterial({ map: textures.kitchenFloor, roughness: 0.48 }));
-  // Badrum (dark slate tile matching kitchen)
-  addFloor(5.2, 0, 6.9, 1.9, new THREE.MeshStandardMaterial({ map: textures.kitchenFloor, roughness: 0.42 }), 0.005);
-  // Sovrum vänster (light oak laminate)
-  addFloor(0, 3.75, 4.0, 6.45, new THREE.MeshStandardMaterial({ map: textures.bedroomFloor, roughness: 0.55 }));
-  // Sovrum höger (light oak laminate)
-  addFloor(6.85, 3.35, 10.05, 6.45, new THREE.MeshStandardMaterial({ map: textures.bedroomFloor, roughness: 0.55 }));
-  // Bastu floor (warm wood slats)
-  addFloor(4.0, 5.2, 5.08, 6.45, new THREE.MeshStandardMaterial({ map: textures.saunaWood, roughness: 0.72 }), 0.01);
-  // Balkong floor (wood decking)
-  addFloor(-1.32, 0.85, 0.0, 3.45, new THREE.MeshStandardMaterial({ map: textures.balconyWood, roughness: 0.82 }), -0.02);
+  // ===================== HIGH-RES PBR FLOORS =====================
+  addFloor(
+    0,
+    0,
+    5.2,
+    3.75,
+    new THREE.MeshStandardMaterial({
+      map: textures.livingFloor,
+      normalMap: textures.livingFloorNormal,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: textures.livingFloorRough,
+      roughness: 0.55,
+      metalness: 0.05,
+    })
+  );
+  addFloor(
+    4.0,
+    1.9,
+    6.9,
+    6.45,
+    new THREE.MeshStandardMaterial({
+      map: textures.hallFloor,
+      normalMap: textures.hallFloorNormal,
+      normalScale: new THREE.Vector2(0.5, 0.5),
+      roughness: 0.45,
+    })
+  );
+  addFloor(
+    6.9,
+    0,
+    10.05,
+    3.35,
+    new THREE.MeshStandardMaterial({
+      map: textures.kitchenFloor,
+      normalMap: textures.kitchenFloorNormal,
+      normalScale: new THREE.Vector2(0.75, 0.75),
+      roughnessMap: textures.kitchenFloorRough,
+      roughness: 0.6,
+      metalness: 0.08,
+    })
+  );
+  addFloor(
+    5.2,
+    0,
+    6.9,
+    1.9,
+    new THREE.MeshStandardMaterial({
+      map: textures.kitchenFloor,
+      normalMap: textures.kitchenFloorNormal,
+      normalScale: new THREE.Vector2(0.65, 0.65),
+      roughness: 0.35,
+    }),
+    0.005
+  );
+  addFloor(
+    0,
+    3.75,
+    4.0,
+    6.45,
+    new THREE.MeshStandardMaterial({
+      map: textures.bedroomFloor,
+      normalMap: textures.bedroomFloorNormal,
+      normalScale: new THREE.Vector2(0.6, 0.6),
+      roughnessMap: textures.bedroomFloorRough,
+      roughness: 0.62,
+    })
+  );
+  addFloor(
+    6.85,
+    3.35,
+    10.05,
+    6.45,
+    new THREE.MeshStandardMaterial({
+      map: textures.bedroomFloor,
+      normalMap: textures.bedroomFloorNormal,
+      normalScale: new THREE.Vector2(0.6, 0.6),
+      roughnessMap: textures.bedroomFloorRough,
+      roughness: 0.62,
+    })
+  );
+  addFloor(4.0, 5.2, 5.08, 6.45, new THREE.MeshStandardMaterial({ map: textures.saunaWood, roughness: 0.7 }), 0.01);
+  addFloor(-1.32, 0.85, 0.0, 3.45, new THREE.MeshStandardMaterial({ map: textures.balconyWood, roughness: 0.8 }), -0.02);
 
-  // ===================== CEILING (hidden in dollhouse view) =====================
+  // ===================== CEILING =====================
   const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xfbfcfd, roughness: 0.92, side: THREE.DoubleSide });
   const mainCeiling = new THREE.Mesh(new THREE.PlaneGeometry(APARTMENT_WIDTH + 0.4, APARTMENT_DEPTH + 0.4), ceilingMat);
   mainCeiling.rotation.x = Math.PI / 2;
   mainCeiling.position.set(APARTMENT_WIDTH / 2, H, APARTMENT_DEPTH / 2);
   ceilingGroup.add(mainCeiling);
 
-  // Sauna lower wooden ceiling (2.15m)
   const saunaCeil = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.06, 1.25), saunaWallMat);
-  saunaCeil.position.set(4.54, 2.15, 5.82);
+  saunaCeil.position.set(4.54, 2.2, 5.82);
   ceilingGroup.add(saunaCeil);
 
   // ===================== OUTER WALLS =====================
-  // TOP OUTER WALL (z = 0, from x = -0.2 to 10.25)
-  // Vardagsrum segment before top window (x: -0.2 -> 2.75)
   addBox(-WALL_OUTER, -WALL_OUTER, 2.75, 0, 0, H, whiteWallMat);
-  // Vardagsrum top window (x: 2.75 -> 4.45, sill 0.85 -> 2.15)
   addBox(2.75, -WALL_OUTER, 4.45, 0, 0, 0.85, whiteWallMat);
-  addBox(2.75, -WALL_OUTER, 4.45, 0, 2.15, H, whiteWallMat, false);
-  addWindow(2.75, -0.08, 4.45, -0.08, 0.85, 2.15);
-  // Between Vardagsrum window & Badrum window (x: 4.45 -> 5.75)
+  addBox(2.75, -WALL_OUTER, 4.45, 0, 2.22, H, whiteWallMat, false);
+  addWindow(2.75, -0.08, 4.45, -0.08, 0.85, 2.22);
   addBox(4.45, -WALL_OUTER, 5.75, 0, 0, H, whiteWallMat);
-  // Badrum frosted window (x: 5.75 -> 6.35, sill 1.25 -> 2.15)
-  addBox(5.75, -WALL_OUTER, 6.35, 0, 0, 1.25, bathWallMat);
-  addBox(5.75, -WALL_OUTER, 6.35, 0, 2.15, H, bathWallMat, false);
-  addWindow(5.75, -0.08, 6.35, -0.08, 1.25, 2.15, true);
-  // Badrum right -> Kök top wall (x: 6.35 -> 10.25)
+  addBox(5.75, -WALL_OUTER, 6.35, 0, 0, 1.3, bathWallMat);
+  addBox(5.75, -WALL_OUTER, 6.35, 0, 2.22, H, bathWallMat, false);
+  addWindow(5.75, -0.08, 6.35, -0.08, 1.3, 2.22, true);
   addBox(6.35, -WALL_OUTER, APARTMENT_WIDTH + WALL_OUTER, 0, 0, H, whiteWallMat);
 
-  // LEFT OUTER WALL (x = 0, from z = 0 to 6.45)
-  // Vardagsrum corner to balcony window (z: 0 -> 1.05)
   addBox(-WALL_OUTER, 0, 0, 1.05, 0, H, whiteWallMat);
-  // Vardagsrum balcony window (z: 1.05 -> 2.38, sill 0.85 -> 2.12)
   addBox(-WALL_OUTER, 1.05, 0, 2.38, 0, 0.85, whiteWallMat);
-  addBox(-WALL_OUTER, 1.05, 0, 2.38, 2.12, H, whiteWallMat, false);
-  addWindow(-0.08, 1.05, -0.08, 2.38, 0.85, 2.12);
-  // Balcony door opening (z: 2.38 -> 3.22, height 2.12)
-  addBox(-WALL_OUTER, 2.38, 0, 3.22, 2.12, H, whiteWallMat, false);
-  // Between balcony door and Sovrum vänster window (z: 3.22 -> 4.45)
+  addBox(-WALL_OUTER, 1.05, 0, 2.38, 2.18, H, whiteWallMat, false);
+  addWindow(-0.08, 1.05, -0.08, 2.38, 0.85, 2.18);
+  addBox(-WALL_OUTER, 2.38, 0, 3.22, 2.16, H, whiteWallMat, false);
   addBox(-WALL_OUTER, 3.22, 0, 4.45, 0, H, whiteWallMat);
-  // Sovrum vänster window (z: 4.45 -> 5.75, sill 0.85 -> 2.12)
   addBox(-WALL_OUTER, 4.45, 0, 5.75, 0, 0.85, whiteWallMat);
-  addBox(-WALL_OUTER, 4.45, 0, 5.75, 2.12, H, whiteWallMat, false);
-  addWindow(-0.08, 4.45, -0.08, 5.75, 0.85, 2.12);
-  // Bottom left corner (z: 5.75 -> 6.65)
+  addBox(-WALL_OUTER, 4.45, 0, 5.75, 2.18, H, whiteWallMat, false);
+  addWindow(-0.08, 4.45, -0.08, 5.75, 0.85, 2.18);
   addBox(-WALL_OUTER, 5.75, 0, APARTMENT_DEPTH + WALL_OUTER, 0, H, whiteWallMat);
 
-  // RIGHT OUTER WALL (x = 10.05, from z = 0 to 6.45)
-  // Kök top right corner (z: 0 -> 1.15)
   addBox(APARTMENT_WIDTH, 0, APARTMENT_WIDTH + WALL_OUTER, 1.15, 0, H, kitchenWallMat);
-  // Kök window (z: 1.15 -> 2.55, sill 0.88 -> 2.15)
   addBox(APARTMENT_WIDTH, 1.15, APARTMENT_WIDTH + WALL_OUTER, 2.55, 0, 0.88, kitchenWallMat);
-  addBox(APARTMENT_WIDTH, 1.15, APARTMENT_WIDTH + WALL_OUTER, 2.55, 2.15, H, kitchenWallMat, false);
-  addWindow(APARTMENT_WIDTH + 0.08, 1.15, APARTMENT_WIDTH + 0.08, 2.55, 0.88, 2.15);
-  // Between Kök window & Sovrum höger window (z: 2.55 -> 3.95)
+  addBox(APARTMENT_WIDTH, 1.15, APARTMENT_WIDTH + WALL_OUTER, 2.55, 2.22, H, kitchenWallMat, false);
+  addWindow(APARTMENT_WIDTH + 0.08, 1.15, APARTMENT_WIDTH + 0.08, 2.55, 0.88, 2.22);
   addBox(APARTMENT_WIDTH, 2.55, APARTMENT_WIDTH + WALL_OUTER, 3.95, 0, H, whiteWallMat);
-  // Sovrum höger window (z: 3.95 -> 5.25, sill 0.85 -> 2.12)
   addBox(APARTMENT_WIDTH, 3.95, APARTMENT_WIDTH + WALL_OUTER, 5.25, 0, 0.85, whiteWallMat);
-  addBox(APARTMENT_WIDTH, 3.95, APARTMENT_WIDTH + WALL_OUTER, 5.25, 2.12, H, whiteWallMat, false);
-  addWindow(APARTMENT_WIDTH + 0.08, 3.95, APARTMENT_WIDTH + 0.08, 5.25, 0.85, 2.12);
-  // Bottom right corner (z: 5.25 -> 6.65)
+  addBox(APARTMENT_WIDTH, 3.95, APARTMENT_WIDTH + WALL_OUTER, 5.25, 2.18, H, whiteWallMat, false);
+  addWindow(APARTMENT_WIDTH + 0.08, 3.95, APARTMENT_WIDTH + 0.08, 5.25, 0.85, 2.18);
   addBox(APARTMENT_WIDTH, 5.25, APARTMENT_WIDTH + WALL_OUTER, APARTMENT_DEPTH + WALL_OUTER, 0, H, whiteWallMat);
 
-  // BOTTOM OUTER WALL (z = 6.45, from x = 0 to 10.05)
-  // Left of entrance door (x: 0 -> 5.22)
   addBox(0, APARTMENT_DEPTH, 5.22, APARTMENT_DEPTH + WALL_OUTER, 0, H, whiteWallMat);
-  // Entrance door transom (x: 5.22 -> 6.12)
-  addBox(5.22, APARTMENT_DEPTH, 6.12, APARTMENT_DEPTH + WALL_OUTER, 2.1, H, whiteWallMat, false);
-  // Right of entrance door (x: 6.12 -> 10.05)
+  addBox(5.22, APARTMENT_DEPTH, 6.12, APARTMENT_DEPTH + WALL_OUTER, 2.14, H, whiteWallMat, false);
   addBox(6.12, APARTMENT_DEPTH, APARTMENT_WIDTH, APARTMENT_DEPTH + WALL_OUTER, 0, H, whiteWallMat);
 
+  // ===================== RADIATORS UNDER WINDOWS (authentic Swedish detail!) =====================
+  addRadiator(0.06, 1.72, 1.15, 'z'); // Vardagsrum balcony window
+  addRadiator(3.6, 0.06, 1.35, 'x');  // Vardagsrum top window
+  addRadiator(9.98, 1.85, 1.18, 'z'); // Kök window (matches kok-3.webp!)
+  addRadiator(0.06, 5.1, 1.1, 'z');   // Sovrum vänster window
+  addRadiator(9.98, 4.6, 1.1, 'z');   // Sovrum höger window
+
+  // ===================== BASEBOARDS (GOLVLISTER) =====================
+  addBaseboard(0.01, 0.01, 5.14, 0.01);
+  addBaseboard(0.01, 3.68, 5.14, 3.68);
+  addBaseboard(0.01, 0.01, 0.01, 2.38);
+  addBaseboard(0.01, 3.22, 0.01, 3.68);
+  addBaseboard(6.97, 3.28, 10.04, 3.28);
+  addBaseboard(0.01, 6.44, 3.94, 6.44);
+  addBaseboard(6.92, 6.44, 10.04, 6.44);
+
   // ===================== INTERIOR WALLS =====================
-  // 1. Vardagsrum / Sovrum vänster horizontal wall (z = 3.75, x: 0 -> 5.15)
   addBox(0, 3.69, 5.15, 3.81, 0, H, whiteWallMat);
-
-  // 2. Vardagsrum / Badrum+Hall vertical wall (x = 5.20, z: 0 -> 2.55; open passage z: 2.55 -> 3.75)
   addBox(5.14, 0, 5.26, 2.55, 0, H, whiteWallMat);
-  addBox(5.14, 2.55, 5.26, 3.75, 2.15, H, whiteWallMat, false); // lintel over living room opening
+  addBox(5.14, 2.55, 5.26, 3.75, 2.2, H, whiteWallMat, false);
 
-  // 3. Badrum bottom wall (z = 1.90, x: 5.20 -> 6.90, door at x: 5.65 -> 6.42)
   addBox(5.2, 1.84, 5.65, 1.96, 0, H, whiteWallMat);
-  addBox(5.65, 1.84, 6.42, 1.96, 2.1, H, whiteWallMat, false);
+  addBox(5.65, 1.84, 6.42, 1.96, 2.14, H, whiteWallMat, false);
   addBox(6.42, 1.84, 6.9, 1.96, 0, H, whiteWallMat);
 
-  // 4. Badrum / Kök vertical wall (x = 6.90, z: 0 -> 1.95; kitchen doorway z: 1.95 -> 2.80)
   addBox(6.84, 0, 6.96, 1.95, 0, H, whiteWallMat);
-  addBox(6.84, 1.95, 6.96, 2.8, 2.12, H, whiteWallMat, false);
+  addBox(6.84, 1.95, 6.96, 2.8, 2.16, H, whiteWallMat, false);
   addBox(6.84, 2.8, 6.96, 3.4, 0, H, whiteWallMat);
 
-  // 5. Kök / Sovrum höger horizontal wall (z = 3.35, x: 6.90 -> 10.05)
   addBox(6.9, 3.29, 10.05, 3.41, 0, H, whiteWallMat);
-  // Kitchen wallpaper overlay on kitchen side of south wall
-  const kSouthWall = new THREE.Mesh(new THREE.PlaneGeometry(3.05, H), kitchenWallMat);
+  const kSouthWall = new THREE.Mesh(new THREE.PlaneGeometry(3.08, H), kitchenWallMat);
   kSouthWall.position.set(8.5, H / 2, 3.285);
   kSouthWall.rotation.y = Math.PI;
   group.add(kSouthWall);
 
-  // 6. Hall / Sovrum höger vertical wall (x = 6.85, z: 3.35 -> 6.45, door at z: 3.55 -> 4.35)
   addBox(6.79, 3.35, 6.91, 3.55, 0, H, whiteWallMat);
-  addBox(6.79, 3.55, 6.91, 4.35, 2.1, H, whiteWallMat, false);
+  addBox(6.79, 3.55, 6.91, 4.35, 2.14, H, whiteWallMat, false);
   addBox(6.79, 4.35, 6.91, 6.45, 0, H, whiteWallMat);
 
-  // 7. Sovrum vänster right wall (x = 4.00, z: 3.75 -> 6.45, door at z: 3.92 -> 4.72)
   addBox(3.94, 3.75, 4.06, 3.92, 0, H, whiteWallMat);
-  addBox(3.94, 3.92, 4.06, 4.72, 2.1, H, whiteWallMat, false);
+  addBox(3.94, 3.92, 4.06, 4.72, 2.14, H, whiteWallMat, false);
   addBox(3.94, 4.72, 4.06, 6.45, 0, H, whiteWallMat);
 
-  // 8. Bastu (1x1m infraröd) walls: x: 4.00 -> 5.08, z: 5.20 -> 6.45
-  // Right wall of Bastu (x = 5.08, z: 5.20 -> 6.45)
   addBox(5.02, 5.2, 5.14, 6.45, 0, H, whiteWallMat);
-  // Front wall of Bastu (z = 5.20, x: 4.06 -> 5.08, glass door x: 4.22 -> 4.92)
   addBox(4.06, 5.14, 4.22, 5.26, 0, H, whiteWallMat);
-  addBox(4.22, 5.14, 4.92, 5.26, 2.1, H, whiteWallMat, false);
+  addBox(4.22, 5.14, 4.92, 5.26, 2.14, H, whiteWallMat, false);
   addBox(4.92, 5.14, 5.08, 5.26, 0, H, whiteWallMat);
 
-  // Sauna interior wood paneling overlay (all 3 inner walls)
-  const saunaBack = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 2.15), saunaWallMat);
-  saunaBack.position.set(4.54, 1.075, 6.43);
+  // Sauna interior wood paneling overlay
+  const saunaBack = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 2.2), saunaWallMat);
+  saunaBack.position.set(4.54, 1.1, 6.43);
   saunaBack.rotation.y = Math.PI;
   group.add(saunaBack);
 
-  const saunaLeft = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 2.15), saunaWallMat);
-  saunaLeft.position.set(4.07, 1.075, 5.84);
+  const saunaLeft = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 2.2), saunaWallMat);
+  saunaLeft.position.set(4.07, 1.1, 5.84);
   saunaLeft.rotation.y = Math.PI / 2;
   group.add(saunaLeft);
 
-  const saunaRight = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 2.15), saunaWallMat);
-  saunaRight.position.set(5.01, 1.075, 5.84);
+  const saunaRight = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 2.2), saunaWallMat);
+  saunaRight.position.set(5.01, 1.1, 5.84);
   saunaRight.rotation.y = -Math.PI / 2;
   group.add(saunaRight);
 
-  // Bathroom white tile overlays on interior walls
+  // Bathroom white tile overlays
   const bathLeft = new THREE.Mesh(new THREE.PlaneGeometry(1.82, H), bathWallMat);
   bathLeft.position.set(5.265, H / 2, 0.95);
   bathLeft.rotation.y = Math.PI / 2;
@@ -465,7 +583,6 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   group.add(bathTop);
 
   // ===================== INTERACTIVE DOORS =====================
-  // 1. Balkongdörr (opens inward into vardagsrum)
   addDoor({
     id: 'door-balcony',
     label: 'Balkongdörr',
@@ -477,8 +594,6 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     openDelta: -Math.PI * 0.52,
     style: 'balcony',
   });
-
-  // 2. Badrumsdörr (opens into bathroom)
   addDoor({
     id: 'door-bathroom',
     label: 'Badrumsdörr',
@@ -490,8 +605,6 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     openDelta: Math.PI * 0.52,
     style: 'standard',
   });
-
-  // 3. Sovrum vänster dörr
   addDoor({
     id: 'door-bedroom-left',
     label: 'Sovrum (vänster)',
@@ -504,8 +617,6 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     style: 'standard',
     startOpen: true,
   });
-
-  // 4. Sovrum höger dörr
   addDoor({
     id: 'door-bedroom-right',
     label: 'Sovrum (höger)',
@@ -518,8 +629,6 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     style: 'standard',
     startOpen: true,
   });
-
-  // 5. Bastudörr (glass door opening outward into hall vestibule)
   addDoor({
     id: 'door-sauna',
     label: 'Bastudörr (IR-bastu)',
@@ -531,8 +640,6 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     openDelta: Math.PI * 0.52,
     style: 'sauna',
   });
-
-  // 6. Ytterdörr (entrance door)
   addDoor({
     id: 'door-entrance',
     label: 'Ytterdörr (Trapphus 22G)',
@@ -545,7 +652,7 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     style: 'entrance',
   });
 
-  // Balcony railing colliders so player doesn't fall off the 2nd floor!
+  // Balcony railing colliders
   colliders.push(
     { minX: -1.45, maxX: -1.28, minZ: 0.8, maxZ: 3.5, active: true },
     { minX: -1.45, maxX: 0.0, minZ: 0.75, maxZ: 0.9, active: true },
