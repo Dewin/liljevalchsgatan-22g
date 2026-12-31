@@ -4,11 +4,12 @@ import { LightingMode, MemoryNote, PhotoViewpoint, ViewMode } from '../types';
 
 export interface HudCallbacks {
   onStart: () => void;
+  onToggleRealTour: () => boolean;
   onToggleLighting: () => LightingMode;
   onToggleView: () => ViewMode;
   onToggleQuality: () => boolean;
   onToggleMute: () => boolean;
-  onTeleportRoom: (x: number, z: number, lookAt?: [number, number, number]) => void;
+  onTeleportRoom: (x: number, z: number, lookAt?: [number, number, number], roomId?: string) => void;
 }
 
 export class HudController {
@@ -60,6 +61,7 @@ export class HudController {
           <span style="opacity:0.6;font-size:12px;">• Liljevalchsgatan 22G</span>
         </div>
         <div class="hud-actions">
+          <button class="hud-btn active" id="btn-real-tour" title="1:1 riktig fotovandring (Matterport-stil) vs Fri 3D">📷 1:1 Verklighet</button>
           <button class="hud-btn" id="btn-lighting">☀️ Dagsljus</button>
           <button class="hud-btn" id="btn-view">🏠 Dockskåp</button>
           <button class="hud-btn" id="btn-quality" title="Växla mellan 60 FPS laptop-läge och tung GTAO/Bloom-grafik">⚡ 60 FPS</button>
@@ -135,6 +137,16 @@ export class HudController {
       this.cb.onStart();
     });
 
+    const btnRealTour = ui.querySelector('#btn-real-tour')!;
+    const crosshair = ui.querySelector('#crosshair') as HTMLElement;
+    crosshair.style.display = 'none';
+    btnRealTour.addEventListener('click', () => {
+      const isReal = this.cb.onToggleRealTour();
+      btnRealTour.textContent = isReal ? '📷 1:1 Verklighet' : '🚶 Fri 3D';
+      btnRealTour.classList.toggle('active', isReal);
+      crosshair.style.display = isReal ? 'none' : 'block';
+    });
+
     const btnLight = ui.querySelector('#btn-lighting')!;
     btnLight.addEventListener('click', () => {
       const m = this.cb.onToggleLighting();
@@ -143,11 +155,12 @@ export class HudController {
     });
 
     const btnView = ui.querySelector('#btn-view')!;
-    const crosshair = ui.querySelector('#crosshair') as HTMLElement;
     btnView.addEventListener('click', () => {
       const v = this.cb.onToggleView();
       btnView.textContent = v === 'dollhouse' ? '🚶 Förstaperson' : '🏠 Dockskåp';
       btnView.classList.toggle('active', v === 'dollhouse');
+      btnRealTour.textContent = '🚶 Fri 3D';
+      btnRealTour.classList.remove('active');
       crosshair.style.display = v === 'fps' ? 'block' : 'none';
     });
 
@@ -207,7 +220,7 @@ export class HudController {
 
       for (const r of ROOMS) {
         if (worldX >= r.minX && worldX <= r.maxX && worldZ >= r.minZ && worldZ <= r.maxZ) {
-          this.cb.onTeleportRoom(r.spawn[0], r.spawn[1]);
+          this.cb.onTeleportRoom(r.spawn[0], r.spawn[1], undefined, r.id);
           return;
         }
       }

@@ -424,8 +424,10 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       map: textures.entranceBlackTile,
       roughness: 0.38,
       metalness: 0.08,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
     }),
-    0.004
+    0.015
   );
   // Chrome transition strip between dark slate hall and black entrance tiles
   const transStrip = new THREE.Mesh(
@@ -614,25 +616,31 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   saunaRight.rotation.y = -Math.PI / 2;
   group.add(saunaRight);
 
-  // Hallway leaf wallpaper overlays + Warm LED Ceiling Cove Strip (matches hall-1.webp & hall-2.webp!)
-  const hallWpMat = new THREE.MeshStandardMaterial({ map: textures.hallWallpaper, roughness: 0.84 });
+  // Hallway leaf wallpaper overlays (+0.025m offset + polygonOffset = ZERO Z-fighting flickering!)
+  const hallWpMat = new THREE.MeshStandardMaterial({
+    map: textures.hallWallpaper,
+    roughness: 0.84,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
   const hallWpSaunaSide = new THREE.Mesh(new THREE.PlaneGeometry(1.22, H), hallWpMat);
-  hallWpSaunaSide.position.set(5.145, H / 2, 5.82);
+  hallWpSaunaSide.position.set(5.165, H / 2, 5.82);
   hallWpSaunaSide.rotation.y = Math.PI / 2;
   group.add(hallWpSaunaSide);
 
   const hallWpUpperLeft = new THREE.Mesh(new THREE.PlaneGeometry(0.65, H), hallWpMat);
-  hallWpUpperLeft.position.set(5.265, H / 2, 2.22);
+  hallWpUpperLeft.position.set(5.285, H / 2, 2.22);
   hallWpUpperLeft.rotation.y = Math.PI / 2;
   group.add(hallWpUpperLeft);
 
-  // Split hallway bathroom-wall wallpaper cleanly AROUND the bathroom doorway (x: 5.65..6.42) so it NEVER blocks the door!
+  // Split hallway bathroom-wall wallpaper cleanly AROUND the bathroom doorway (x: 5.65..6.42)
   const hallWpBadrumL = new THREE.Mesh(new THREE.PlaneGeometry(0.45, H), hallWpMat);
-  hallWpBadrumL.position.set(5.425, H / 2, 1.965);
+  hallWpBadrumL.position.set(5.425, H / 2, 1.985);
   const hallWpBadrumR = new THREE.Mesh(new THREE.PlaneGeometry(0.48, H), hallWpMat);
-  hallWpBadrumR.position.set(6.66, H / 2, 1.965);
+  hallWpBadrumR.position.set(6.66, H / 2, 1.985);
   const hallWpBadrumTop = new THREE.Mesh(new THREE.PlaneGeometry(0.77, H - 2.14), hallWpMat);
-  hallWpBadrumTop.position.set(6.035, 2.14 + (H - 2.14) / 2, 1.965);
+  hallWpBadrumTop.position.set(6.035, 2.14 + (H - 2.14) / 2, 1.985);
   group.add(hallWpBadrumL, hallWpBadrumR, hallWpBadrumTop);
 
   // Iconic warm LED ceiling cove strip running around the hall ceiling perimeter!
@@ -647,17 +655,17 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
 
   // Bathroom white tile overlays
   const bathLeft = new THREE.Mesh(new THREE.PlaneGeometry(1.82, H), bathWallMat);
-  bathLeft.position.set(5.265, H / 2, 0.95);
+  bathLeft.position.set(5.285, H / 2, 0.95);
   bathLeft.rotation.y = Math.PI / 2;
   group.add(bathLeft);
 
   const bathRight = new THREE.Mesh(new THREE.PlaneGeometry(1.82, H), bathWallMat);
-  bathRight.position.set(6.835, H / 2, 0.95);
+  bathRight.position.set(6.815, H / 2, 0.95);
   bathRight.rotation.y = -Math.PI / 2;
   group.add(bathRight);
 
   const bathTop = new THREE.Mesh(new THREE.PlaneGeometry(1.58, H), bathWallMat);
-  bathTop.position.set(6.05, H / 2, 0.01);
+  bathTop.position.set(6.05, H / 2, 0.025);
   group.add(bathTop);
 
   // ===================== INTERACTIVE DOORS =====================
