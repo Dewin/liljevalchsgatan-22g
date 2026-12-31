@@ -35,7 +35,6 @@ function createTerrazzoTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** Clean 1950s Swedish speckled plaster texture ("stänkmålning") — zero photo-crop stripes! */
 function createSpeckledPlasterTexture(baseHex: string, speckles: string[]): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -82,26 +81,29 @@ function createFloorSign(text: string): THREE.CanvasTexture {
 }
 
 /**
- * Authentic 3-story 1957 Swedish stairwell (Trapphus 22G):
- * - 3 apartment doors per floor (Left neighbor, Middle neighbor, Right = YOUR apartment 22G!).
- * - Shifted to x: 3.15..6.35 so your entrance door (x: 5.23..6.12) sits cleanly on the RIGHT side of the landing!
- * - Walking UP the stairs (facing -Z):
- *   * Stairs on the LEFT (x: 3.15..4.65)
- *   * Railing & open stairwell drop on the RIGHT (x: 4.85..6.35)
- *   * Left door on left wall (x = 3.15), Middle door straight ahead (x = 4.10), YOUR door (22G) on the RIGHT (x: 5.23..6.12)!
+ * Authentic 90°-rotated 3-story 1957 Swedish stairwell (Trapphus 22G) running along X outside z = 6.65:
+ * - Landing: x: 4.95..6.35, z: 6.65..9.65
+ * - Stair flights run along X (x: 6.35..8.35) to half-landings (x: 8.35..9.45) with stairwell window & sopnedkast at x = 9.45!
+ * - Walking UP the stairs onto Floor 3 (facing -X):
+ *   * Stairs on the LEFT (z: 8.25..9.65)
+ *   * Open stairwell drop & vertical steel railing on the RIGHT (z: 6.65..8.05)
+ *   * MIDDLE apartment door straight ahead on the burgundy-red wall (x = 4.95)
+ *   * LEFT apartment door on the left wall (z = 9.65)
+ *   * RIGHT apartment door (YOUR 22G door!) on the RIGHT wall (z = 6.45, x: 5.23..6.12)!
  */
 export function buildStairwell(textures: ApartmentTextures): StairwellResult {
   const group = new THREE.Group();
   const colliders: BoxCollider[] = [];
   const surfaces: PlatformSurface[] = [];
 
-  const minX = 3.15;
-  const maxX = 6.35;
-  const midX = (minX + maxX) / 2; // 4.75
-  const zStart = APARTMENT_DEPTH + 0.2; // 6.65
-  const zLandingEnd = 7.9;
-  const zStairEnd = 9.8;
-  const zEnd = 10.9;
+  const xFront = 4.95; // Burgundy-red front wall (middle door)
+  const xLandingEnd = 6.35; // End of main landing (x: 4.95..6.35 directly covers your door x: 5.23..6.12!)
+  const xStairEnd = 8.35; // 2.0m stair run (10 steps)
+  const xBack = 9.45; // Half-landing back wall with stairwell window & sopnedkast
+
+  const zMin = APARTMENT_DEPTH + 0.2; // 6.65 (right wall when walking up -> YOUR door!)
+  const zMax = 9.65; // Left wall when walking up -> Left neighbor door!
+  const zMid = (zMin + zMax) / 2; // 8.15
 
   const topY = CEILING_HEIGHT + 0.1;
   const botY = -FLOOR_LEVEL_HEIGHT; // -6.4
@@ -168,13 +170,10 @@ export function buildStairwell(textures: ApartmentTextures): StairwellResult {
 
   function addClosedNeighborDoor(x: number, y: number, z: number, rotY = 0) {
     const dGroup = new THREE.Group();
-    // White frame
     const frame = new THREE.Mesh(new THREE.BoxGeometry(0.98, 2.16, 0.05), trimMat);
     frame.position.y = 1.08;
-    // Oak/brown apartment door leaf
     const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.88, 2.08, 0.06), doorMat);
     leaf.position.set(0, 1.04, 0.01);
-    // Chrome mail slot + handle + peephole
     const mailSlot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.02), chromeMat);
     mailSlot.position.set(0, 0.96, 0.045);
     const handle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.025, 0.06), chromeMat);
@@ -185,129 +184,132 @@ export function buildStairwell(textures: ApartmentTextures): StairwellResult {
     group.add(dGroup);
   }
 
-  // ===================== STAIRWELL SHAFT WALLS + YELLOW BRICK EXTERIOR CLADDING =====================
-  addWall(minX - 0.16, zStart - 0.2, minX, zEnd + 0.16, botY, topY);
-  addWall(maxX, zStart - 0.2, maxX + 0.16, zEnd + 0.16, botY, topY);
+  // ===================== 90°-ROTATED STAIRWELL SHAFT WALLS =====================
+  // Front burgundy-red wall (x = 4.95, straight ahead when walking up stairs — MIDDLE door!)
+  addWall(xFront - 0.16, zMin - 0.2, xFront, zMax + 0.16, botY, topY, redAccentMat);
 
-  const brickLeft = new THREE.Mesh(new THREE.PlaneGeometry(zEnd - zStart + 0.4, topY - botY), brickMat);
-  brickLeft.position.set(minX - 0.17, (topY + botY) / 2, (zStart + zEnd) / 2);
-  brickLeft.rotation.y = -Math.PI / 2;
-  const brickRight = new THREE.Mesh(new THREE.PlaneGeometry(zEnd - zStart + 0.4, topY - botY), brickMat);
-  brickRight.position.set(maxX + 0.17, (topY + botY) / 2, (zStart + zEnd) / 2);
-  brickRight.rotation.y = Math.PI / 2;
-  group.add(brickLeft, brickRight);
+  // Left wall when walking up (z = 9.65, x: 4.95..9.45 — LEFT neighbor door!)
+  addWall(xFront, zMax, xBack + 0.16, zMax + 0.16, botY, topY, wallMat);
 
-  // Back wall (z = 10.9) with stairwell windows
-  addWall(minX, zEnd, maxX, zEnd + 0.16, botY, botY + 1.1);
-  addWall(minX, zEnd, minX + 0.85, zEnd + 0.16, botY + 1.1, topY);
-  addWall(maxX - 0.85, zEnd, maxX, zEnd + 0.16, botY + 1.1, topY);
-  const stairWin = new THREE.Mesh(new THREE.BoxGeometry(maxX - minX - 1.7, topY - (botY + 1.1), 0.04), glassMat);
-  stairWin.position.set(midX, (topY + botY + 1.1) / 2, zEnd + 0.08);
+  // Right wall when walking up (z = 6.45..6.65, along the apartment exterior wall — YOUR door at x: 5.22..6.12!)
+  addWall(xFront, zMin - 0.2, xBack + 0.16, zMin, botY, -0.02, wallMat);
+  addWall(xFront, zMin - 0.2, 5.22, zMin, -0.02, topY, wallMat);
+  addWall(6.12, zMin - 0.2, xBack + 0.16, zMin, -0.02, topY, wallMat);
+  // Ochre plaster overlay above YOUR door transom on the stairwell side
+  const transomOchre = new THREE.Mesh(new THREE.PlaneGeometry(0.94, topY - 2.12), wallMat);
+  transomOchre.position.set(5.67, (topY + 2.12) / 2, zMin + 0.005);
+  group.add(transomOchre);
+
+  // Back wall (x = 9.45) with tall stairwell windows
+  addWall(xBack, zMin, xBack + 0.16, zMax, botY, botY + 1.1, wallMat);
+  addWall(xBack, zMin, xBack + 0.16, zMin + 0.85, botY + 1.1, topY, wallMat);
+  addWall(xBack, zMax - 0.85, xBack + 0.16, zMax, botY + 1.1, topY, wallMat);
+  const stairWin = new THREE.Mesh(new THREE.BoxGeometry(0.04, topY - (botY + 1.1), zMax - zMin - 1.7), glassMat);
+  stairWin.position.set(xBack + 0.08, (topY + botY + 1.1) / 2, zMid);
   group.add(stairWin);
-  colliders.push({ minX, maxX, minZ: zEnd, maxZ: zEnd + 0.16, minY: botY, maxY: topY, active: true });
+  colliders.push({ minX: xBack, maxX: xBack + 0.16, minZ: zMin, maxZ: zMax, minY: botY, maxY: topY, active: true });
 
-  // Burgundy-red speckled accent wall along front of stairwell (z = 6.45..6.65)
-  // Below Floor 3: solid red wall
-  addWall(minX, zStart - 0.2, maxX, zStart, botY, -0.02, redAccentMat);
-  // Floor 3 left of YOUR entrance door (x: 3.15..5.22)
-  addWall(minX, zStart - 0.2, 5.22, zStart, -0.02, topY, redAccentMat);
-  // Floor 3 right of YOUR entrance door (x: 6.12..6.35)
-  addWall(6.12, zStart - 0.2, maxX, zStart, -0.02, topY, redAccentMat);
-  // Burgundy-red overlay above YOUR entrance door transom on the stairwell side!
-  const transomRed = new THREE.Mesh(new THREE.PlaneGeometry(0.94, topY - 2.12), redAccentMat);
-  transomRed.position.set(5.67, (topY + 2.12) / 2, zStart + 0.005);
-  group.add(transomRed);
+  // Yellow brick exterior cladding on outer faces of stairwell shaft
+  const brickSouth = new THREE.Mesh(new THREE.PlaneGeometry(xBack - xFront + 0.32, topY - botY), brickMat);
+  brickSouth.position.set((xFront + xBack) / 2, (topY + botY) / 2, zMax + 0.17);
+  const brickWest = new THREE.Mesh(new THREE.PlaneGeometry(zMax - zMin + 0.36, topY - botY), brickMat);
+  brickWest.position.set(xFront - 0.17, (topY + botY) / 2, zMid);
+  brickWest.rotation.y = -Math.PI / 2;
+  group.add(brickSouth, brickWest);
 
-  // Cylindrical Swedish sopnedkast on LEFT side when facing the window (+X, maxX)
-  const chute = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, topY - botY, 18), wallMat);
-  chute.position.set(maxX - 0.28, (topY + botY) / 2, zEnd - 0.22);
+  // Cylindrical Swedish sopnedkast on LEFT side when facing the back window (+X -> left is -Z, z = zMin + 0.28!)
+  const chute = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, topY - botY, 18), wallMat);
+  chute.position.set(xBack - 0.22, (topY + botY) / 2, zMin + 0.28);
   group.add(chute);
   const chuteHatch = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 16), railMat);
-  chuteHatch.rotation.z = Math.PI / 2;
-  chuteHatch.position.set(maxX - 0.54, -1.6 + 1.05, zEnd - 0.22);
+  chuteHatch.rotation.x = Math.PI / 2;
+  chuteHatch.position.set(xBack - 0.22, -1.6 + 1.05, zMin + 0.54);
   group.add(chuteHatch);
 
   // Ceiling above Floor 3 stairwell
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(maxX - minX + 0.4, zEnd - zStart + 0.4), wallMat);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(xBack - xFront + 0.4, zMax - zMin + 0.4), wallMat);
   ceil.rotation.x = Math.PI / 2;
-  ceil.position.set(midX, topY, (zStart + zEnd) / 2);
+  ceil.position.set((xFront + xBack) / 2, topY, zMid);
   group.add(ceil);
 
-  // ===================== LANDINGS & STAIR FLIGHTS =====================
-  addSlab(minX, zStart - 0.22, maxX, zLandingEnd, 0);
-  addSlab(minX, zStart, maxX, zLandingEnd, -3.2);
-  addSlab(minX, zStart, maxX, zEnd, -6.4);
-  addSlab(minX, zStairEnd, maxX, zEnd, -1.6);
-  addSlab(minX, zStairEnd, maxX, zEnd, -4.8);
+  // ===================== LANDINGS & 90°-ROTATED STAIR FLIGHTS (ALONG X!) =====================
+  // Main floor landings (x: 4.95..6.35, z: 6.43..9.65)
+  addSlab(xFront, zMin - 0.22, xLandingEnd, zMax, 0);
+  addSlab(xFront, zMin, xLandingEnd, zMax, -3.2);
+  // Ground lobby (full footprint at y = -6.4)
+  addSlab(xFront, zMin, xBack, zMax, -6.4);
+  // Half-landings (x: 8.35..9.45, z: 6.65..9.65)
+  addSlab(xStairEnd, zMin, xBack, zMax, -1.6);
+  addSlab(xStairEnd, zMin, xBack, zMax, -4.8);
 
-  function addFlight(x1: number, x2: number, zFrom: number, zTo: number, yFrom: number, yTo: number) {
+  function addFlightAlongX(z1: number, z2: number, xFrom: number, xTo: number, yFrom: number, yTo: number) {
     const steps = 10;
-    const dz = (zTo - zFrom) / steps;
+    const dx = (xTo - xFrom) / steps;
     const dy = (yTo - yFrom) / steps;
     for (let i = 0; i < steps; i++) {
-      const sz1 = zFrom + i * dz;
-      const sz2 = zFrom + (i + 1) * dz;
+      const sx1 = xFrom + i * dx;
+      const sx2 = xFrom + (i + 1) * dx;
       const sy = yFrom + (i + 0.5) * dy;
       const stepY = yFrom + (i + 1) * dy;
       const m = new THREE.Mesh(
-        new THREE.BoxGeometry(x2 - x1, Math.abs(dy) + 0.14, Math.abs(dz) + 0.03),
+        new THREE.BoxGeometry(Math.abs(dx) + 0.03, Math.abs(dy) + 0.14, z2 - z1),
         terrazzoMat
       );
-      m.position.set((x1 + x2) / 2, sy - 0.06, (sz1 + sz2) / 2);
+      m.position.set((sx1 + sx2) / 2, sy - 0.06, (z1 + z2) / 2);
       m.receiveShadow = true;
       m.castShadow = true;
       group.add(m);
 
       surfaces.push({
-        minX: x1,
-        maxX: x2,
-        minZ: Math.min(sz1, sz2) - 0.02,
-        maxZ: Math.max(sz1, sz2) + 0.02,
+        minX: Math.min(sx1, sx2) - 0.02,
+        maxX: Math.max(sx1, sx2) + 0.02,
+        minZ: z1,
+        maxZ: z2,
         y: stepY,
       });
     }
 
-    const innerX = x1 < midX ? x2 - 0.04 : x1 + 0.04;
-    const dzLen = zTo - zFrom;
+    const innerZ = z1 > zMid ? z1 + 0.04 : z2 - 0.04;
+    const dxLen = xTo - xFrom;
     const dyLen = yTo - yFrom;
-    const railLen = Math.hypot(dzLen, dyLen);
-    const angle = Math.atan2(dyLen, dzLen);
+    const railLen = Math.hypot(dxLen, dyLen);
+    const angle = Math.atan2(dyLen, dxLen);
 
-    const handrail = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.04, railLen), woodRailMat);
-    handrail.position.set(innerX, (yFrom + yTo) / 2 + 0.92, (zFrom + zTo) / 2);
-    handrail.rotation.x = -angle;
+    const handrail = new THREE.Mesh(new THREE.BoxGeometry(railLen, 0.04, 0.055), woodRailMat);
+    handrail.position.set((xFrom + xTo) / 2, (yFrom + yTo) / 2 + 0.92, innerZ);
+    handrail.rotation.z = angle;
     group.add(handrail);
 
     for (let i = 1; i < 8; i++) {
       const t = i / 8;
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.92, 8), railMat);
-      post.position.set(innerX, yFrom + dyLen * t + 0.46, zFrom + dzLen * t);
+      post.position.set(xFrom + dxLen * t, yFrom + dyLen * t + 0.46, innerZ);
       group.add(post);
     }
   }
 
-  // Flight 1: Floor 3 (y=0) -> Half-landing (y=-1.6) on LEFT side (-X, x: 3.15 -> 4.65)
-  addFlight(minX, midX - 0.1, zLandingEnd, zStairEnd, 0, -1.6);
-  // Flight 2: Half-landing (y=-1.6) -> Floor 2 (y=-3.2) on RIGHT side (+X, x: 4.85 -> 6.35)
-  addFlight(midX + 0.1, maxX, zStairEnd, zLandingEnd, -1.6, -3.2);
-  // Flight 3: Floor 2 (y=-3.2) -> Half-landing (y=-4.8) on LEFT side (-X, x: 3.15 -> 4.65)
-  addFlight(minX, midX - 0.1, zLandingEnd, zStairEnd, -3.2, -4.8);
-  // Flight 4: Half-landing (y=-4.8) -> Ground Lobby (y=-6.4) on RIGHT side (+X, x: 4.85 -> 6.35)
-  addFlight(midX + 0.1, maxX, zStairEnd, zLandingEnd, -4.8, -6.4);
+  // Flight 1: Floor 3 (y=0) -> Half-landing (y=-1.6) on +Z side (z: 8.25 -> 9.65 — LEFT when walking up!)
+  addFlightAlongX(zMid + 0.1, zMax, xLandingEnd, xStairEnd, 0, -1.6);
+  // Flight 2: Half-landing (y=-1.6) -> Floor 2 (y=-3.2) on -Z side (z: 6.65 -> 8.05 — RIGHT when walking up!)
+  addFlightAlongX(zMin, zMid - 0.1, xStairEnd, xLandingEnd, -1.6, -3.2);
+  // Flight 3: Floor 2 (y=-3.2) -> Half-landing (y=-4.8) on +Z side (z: 8.25 -> 9.65)
+  addFlightAlongX(zMid + 0.1, zMax, xLandingEnd, xStairEnd, -3.2, -4.8);
+  // Flight 4: Half-landing (y=-4.8) -> Ground Lobby (y=-6.4) on -Z side (z: 6.65 -> 8.05)
+  addFlightAlongX(zMin, zMid - 0.1, xStairEnd, xLandingEnd, -4.8, -6.4);
 
-  // Protective vertical steel landing railings on the +X drop side
+  // Protective vertical steel landing railings on the -Z drop side (x = xLandingEnd, z: 6.65..8.05)
   for (const ly of [0, -3.2]) {
-    const rBar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.045, 0.045), woodRailMat);
-    rBar.position.set(midX + 0.8, ly + 0.92, zLandingEnd - 0.04);
+    const rBar = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 1.42), woodRailMat);
+    rBar.position.set(xLandingEnd - 0.04, ly + 0.92, zMin + 0.72);
     group.add(rBar);
     for (let i = 0; i < 9; i++) {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.92, 8), railMat);
-      p.position.set(midX + 0.12 + i * 0.17, ly + 0.46, zLandingEnd - 0.04);
+      p.position.set(xLandingEnd - 0.04, ly + 0.46, zMin + 0.08 + i * 0.16);
       group.add(p);
     }
   }
 
-  // ===================== 3 APARTMENT DOORS PER FLOOR + SIGNS + DIAMOND LAMPS =====================
+  // ===================== 3 DOORS PER FLOOR (LEFT, MIDDLE, RIGHT = YOUR 22G!) + SIGNS + LAMPS =====================
   const floors: [number, string][] = [
     [0, 'VÅN 3 • 22G'],
     [-3.2, 'VÅN 2'],
@@ -318,39 +320,37 @@ export function buildStairwell(textures: ApartmentTextures): StairwellResult {
       new THREE.PlaneGeometry(0.55, 0.28),
       new THREE.MeshBasicMaterial({ map: createFloorSign(label) })
     );
-    sign.position.set(maxX - 0.02, fy + 1.78, zLandingEnd - 0.55);
-    sign.rotation.y = -Math.PI / 2;
+    sign.position.set(xLandingEnd - 0.1, fy + 1.78, zMin + 0.02);
     group.add(sign);
 
-    // Warm diamond-shaped ceiling lamp centered on the red landing wall
+    // Warm diamond-shaped ceiling lamp on the burgundy-red middle wall (matches trapphus-2.webp!)
     const lampShade = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.11, 0),
       new THREE.MeshStandardMaterial({ color: 0xfff5e0, emissive: 0xffd599, emissiveIntensity: 1.5 })
     );
-    lampShade.position.set(midX, fy + 2.34, zStart + 0.09);
+    lampShade.position.set(xFront + 0.09, fy + 2.34, zMid);
     group.add(lampShade);
 
-    const lamp = new THREE.PointLight(0xffe8c2, 1.4, 7.8, 1.6);
-    lamp.position.set(midX, fy + 2.32, zLandingEnd + 0.1);
+    const lamp = new THREE.PointLight(0xffe8c2, 1.45, 8.0, 1.6);
+    lamp.position.set(xLandingEnd + 0.15, fy + 2.32, zMid);
     group.add(lamp);
 
-    // 3 doors on each residential floor (Floor 3 & Floor 2):
-    // 1. LEFT neighbor door on the left wall (x = minX)
-    // 2. MIDDLE neighbor door straight ahead on the burgundy-red wall (x = 4.18)
-    // 3. RIGHT door (x = 5.67) — on Floor 3 this is YOUR real interactive 22G door; on Floor 2 it's a closed neighbor door!
     if (fy >= -3.2) {
-      addClosedNeighborDoor(minX + 0.02, fy, zStart + 0.62, Math.PI / 2); // Left door
-      addClosedNeighborDoor(4.18, fy, zStart + 0.01, 0); // Middle door
+      // 1. MIDDLE door straight ahead on burgundy-red wall (x = xFront, facing +X)
+      addClosedNeighborDoor(xFront + 0.02, fy, zMid, Math.PI / 2);
+      // 2. LEFT door on the left wall (z = zMax, facing -Z)
+      addClosedNeighborDoor(5.65, fy, zMax - 0.02, Math.PI);
+      // 3. RIGHT door on the right wall (z = zMin, facing +Z): on Floor 3 this is YOUR real 22G door!
       if (fy < 0) {
-        addClosedNeighborDoor(5.67, fy, zStart + 0.01, 0); // Right door on Floor 2
+        addClosedNeighborDoor(5.67, fy, zMin + 0.02, 0);
       }
     }
   }
 
   // Ground floor mailboxes
   const mailboxMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.35 });
-  const mailboxes = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 0.95), mailboxMat);
-  mailboxes.position.set(maxX - 0.1, -6.4 + 1.35, zLandingEnd - 0.5);
+  const mailboxes = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.18), mailboxMat);
+  mailboxes.position.set(xLandingEnd + 0.5, -6.4 + 1.35, zMin + 0.12);
   group.add(mailboxes);
 
   return { group, colliders, surfaces };

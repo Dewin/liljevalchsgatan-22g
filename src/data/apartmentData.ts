@@ -20,11 +20,11 @@ export const ROOMS: RoomDefinition[] = [
   {
     id: 'trapphus',
     name: 'Trapphus 22G',
-    minX: 3.1,
-    maxX: 6.4,
+    minX: 4.95,
+    maxX: 9.5,
     minZ: 6.45,
-    maxZ: 10.95,
-    spawn: [5.5, 7.25],
+    maxZ: 9.7,
+    spawn: [5.68, 7.6],
     color: '#d6d3d1',
   },
   {
@@ -239,24 +239,24 @@ export const PHOTO_VIEWPOINTS: PhotoViewpoint[] = [
     id: 'vp-trapphus-1',
     room: 'Trapphus 22G',
     title: 'Trapphus 22G — ytterdörr & röd fondvägg',
-    description: 'Den vinröda fläckiga väggen vid ytterdörren och den rombformade lampan ovanför.',
+    description: 'Den vinröda fläckiga väggen vid mittendörren, lampan ovanför och er dörr till höger.',
     photoUrl: './photos/trapphus-2.webp',
-    position: [5.68, 1.3, 7.25],
-    lookAt: [5.68, 1.3, 6.45],
+    position: [6.8, 1.0, 8.85],
+    lookAt: [4.95, 1.25, 8.15],
   },
 ];
 
 export function getRoomAt(localX: number, localZ: number, playerFootY = 0): RoomDefinition {
-  if (localZ > 6.45 && localX >= 3.0 && localX <= 6.5) {
+  if (localZ > 6.45 && localX >= 4.9 && localX <= 9.6) {
     const floorNum = playerFootY > -1.2 ? 3 : playerFootY > -4.4 ? 2 : 1;
     return {
       id: 'trapphus',
       name: `Trapphus 22G (Vån ${floorNum})`,
-      minX: 3.1,
-      maxX: 6.4,
+      minX: 4.95,
+      maxX: 9.5,
       minZ: 6.45,
-      maxZ: 10.95,
-      spawn: [5.5, 7.25],
+      maxZ: 9.7,
+      spawn: [5.68, 7.6],
       color: '#d6d3d1',
     };
   }
