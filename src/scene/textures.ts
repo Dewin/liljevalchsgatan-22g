@@ -29,8 +29,8 @@ function createCanvasTexture(
   draw(ctx, w, h);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = isLinear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
+  tex.wrapS = repeatX === 1 ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  tex.wrapT = repeatY === 1 ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
   tex.anisotropy = 16;
   return tex;
@@ -74,10 +74,210 @@ export interface ApartmentTextures {
   curtainPattern: THREE.Texture;
   plasterBump: THREE.Texture;
   fabricBump: THREE.Texture;
+  // Photorealism baked textures (zero GPU overhead!)
+  wallPlasterAO: THREE.Texture;
+  sofaMelange: THREE.Texture;
+  quiltedBedspread: THREE.Texture;
+  checkeredDuvet: THREE.Texture;
+  softShadow: THREE.Texture;
+  clockFace: THREE.Texture;
+  rugWeave: THREE.Texture;
 }
 
 export function createApartmentTextures(): ApartmentTextures {
-  // Real Bathroom White Square Tiles WITH Warm Ochre-Beige Horizontal Accent Stripe (matches badrum-1.webp!)
+  // 1. Baked Ambient Occlusion Plaster Wall Texture (subtle darkening at ceiling & floor corners -> destroys flat "Paint" look!)
+  const wallPlasterAO = createCanvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0.0, '#d8dde3'); // subtle ceiling-corner AO shadow
+      grad.addColorStop(0.1, '#f1f3f6');
+      grad.addColorStop(0.5, '#f6f7f9');
+      grad.addColorStop(0.9, '#eff1f4');
+      grad.addColorStop(1.0, '#cfd5dc'); // subtle baseboard AO shadow
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      // Subtle warm micro-plaster variation
+      for (let i = 0; i < 4500; i++) {
+        const x = (i * 89) % w;
+        const y = (i * 157) % h;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(140,150,165,0.05)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+    },
+    1,
+    1
+  );
+
+  // 2. Woven Grey Melange Sofa Fabric (rich tactile threads, not flat grey!)
+  const sofaMelange = createCanvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#9ca3ad';
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 3) {
+        for (let x = 0; x < w; x += 3) {
+          const v = ((x * 13 + y * 29) % 34) - 17;
+          ctx.fillStyle = `rgb(${156 + v}, ${163 + v}, ${172 + v})`;
+          ctx.fillRect(x, y, 2, 2);
+        }
+      }
+      // Subtle woven horizontal/vertical slubs
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      for (let y = 0; y < h; y += 12) ctx.fillRect(0, y, w, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.05)';
+      for (let x = 0; x < w; x += 14) ctx.fillRect(x, 0, 1, h);
+    },
+    4,
+    4
+  );
+
+  // 3. Quilted Geometric Diamond Grey Bedspread (exact match to sovrum-vanster-1.webp!)
+  const quiltedBedspread = createCanvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#9ea6b0';
+      ctx.fillRect(0, 0, w, h);
+      const step = 64;
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          // Diamond shading for 3D quilted puffiness
+          const g = ctx.createLinearGradient(x, y, x + step, y + step);
+          g.addColorStop(0, '#b0b8c2');
+          g.addColorStop(0.5, '#98a0aa');
+          g.addColorStop(1, '#8a929c');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(x + step / 2, y);
+          ctx.lineTo(x + step, y + step / 2);
+          ctx.lineTo(x + step / 2, y + step);
+          ctx.lineTo(x, y + step / 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(60, 68, 78, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+    },
+    3,
+    3
+  );
+
+  // 4. White-Checkered Linen Duvet (exact match to sovrum-hoger-1.webp!)
+  const checkeredDuvet = createCanvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#eceef0';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(150, 158, 168, 0.38)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < w; i += 28) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, h);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(w, i);
+        ctx.stroke();
+      }
+      // Subtle soft cloth wrinkle shading
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, 'rgba(255,255,255,0.12)');
+      g.addColorStop(0.5, 'rgba(0,0,0,0.06)');
+      g.addColorStop(1, 'rgba(255,255,255,0.1)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    },
+    3,
+    3
+  );
+
+  // 5. Soft Feathered Contact Shadow (baked AO decal under every piece of furniture -> zero FPS cost!)
+  const softShadow = createCanvasTexture(
+    256,
+    256,
+    (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      const grad = ctx.createRadialGradient(w / 2, h / 2, w * 0.12, w / 2, h / 2, w * 0.5);
+      grad.addColorStop(0, 'rgba(10, 15, 25, 0.42)');
+      grad.addColorStop(0.55, 'rgba(10, 15, 25, 0.22)');
+      grad.addColorStop(1, 'rgba(10, 15, 25, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    },
+    1,
+    1
+  );
+
+  // 6. Scandinavian Kitchen Wall Clock Face (matches kok-3.webp!)
+  const clockFace = createCanvasTexture(
+    256,
+    256,
+    (ctx, w, h) => {
+      const cx = w / 2;
+      const cy = h / 2;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 120, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * 96, cy + Math.sin(a) * 96, i % 3 === 0 ? 5 : 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Clock hands (10:10)
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx - 48, cy - 32);
+      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + 62, cy - 45);
+      ctx.stroke();
+    },
+    1,
+    1
+  );
+
+  // 7. Textured Scandinavian Woven Rug (matches vardagsrum-1.webp!)
+  const rugWeave = createCanvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#d8dce0';
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 6) {
+        for (let x = 0; x < w; x += 12) {
+          const v = ((x * 7 + y * 13) % 30) - 15;
+          ctx.fillStyle = `rgb(${212 + v}, ${214 + v}, ${218 + v})`;
+          ctx.fillRect(x, y, 10, 4);
+        }
+      }
+      // Subtle geometric vintage faded border
+      ctx.strokeStyle = 'rgba(130, 140, 152, 0.25)';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(24, 24, w - 48, h - 48);
+    },
+    1,
+    1
+  );
+
+  // Bathroom White Square Tiles WITH Warm Ochre-Beige Horizontal Accent Stripe (badrum-1.webp)
   const bathroomWallTile = createCanvasTexture(
     1024,
     1024,
@@ -89,7 +289,7 @@ export function createApartmentTextures(): ApartmentTextures {
       const rh = h / rows;
       const cw = w / cols;
       for (let r = 0; r < rows; r++) {
-        const isStripe = r === 3; // Horizontal warm amber/ochre accent stripe at eye level!
+        const isStripe = r === 3;
         for (let c = 0; c < cols; c++) {
           if (isStripe) {
             ctx.fillStyle = (c + r) % 2 === 0 ? '#b78a4e' : '#a87d44';
@@ -118,7 +318,6 @@ export function createApartmentTextures(): ApartmentTextures {
     1
   );
 
-  // Real Bathroom Warm Beige-Tan Small Square Floor Tiles (matches badrum-1.webp!)
   const bathroomFloorBeige = createCanvasTexture(
     512,
     512,
@@ -139,7 +338,6 @@ export function createApartmentTextures(): ApartmentTextures {
     2.5
   );
 
-  // Real Entrance Black Square Floor Tiles with crisp light-grey grout (matches hall-1.webp & hall-2.webp!)
   const entranceBlackTile = createCanvasTexture(
     512,
     512,
@@ -160,7 +358,6 @@ export function createApartmentTextures(): ApartmentTextures {
     2
   );
 
-  // Aspen Sauna Wood Paneling
   const saunaWood = createCanvasTexture(
     1024,
     1024,
@@ -190,7 +387,6 @@ export function createApartmentTextures(): ApartmentTextures {
     2
   );
 
-  // Real Balcony Dark Weathered Interlocking Square Wood Deck Tiles (matches balkong-1.webp!)
   const balconyWood = createCanvasTexture(
     1024,
     1024,
@@ -219,7 +415,6 @@ export function createApartmentTextures(): ApartmentTextures {
     3
   );
 
-  // Real Balcony Off-White/Cream Corrugated Ribbed Railing Panels (matches balkong-1.webp!)
   const balconyCorrugated = createCanvasTexture(
     512,
     256,
@@ -240,7 +435,6 @@ export function createApartmentTextures(): ApartmentTextures {
     1
   );
 
-  // Carrara Marble
   const marble = createCanvasTexture(
     1024,
     1024,
@@ -269,9 +463,9 @@ export function createApartmentTextures(): ApartmentTextures {
       ctx.fillRect(0, 0, w, h);
       for (let x = 0; x < w; x += 64) {
         const g = ctx.createLinearGradient(x, 0, x + 64, 0);
-        g.addColorStop(0, 'rgba(100,116,139,0.16)');
+        g.addColorStop(0, 'rgba(100,116,139,0.18)');
         g.addColorStop(0.5, 'rgba(255,255,255,0.12)');
-        g.addColorStop(1, 'rgba(100,116,139,0.16)');
+        g.addColorStop(1, 'rgba(100,116,139,0.18)');
         ctx.fillStyle = g;
         ctx.fillRect(x, 0, 64, h);
       }
@@ -330,7 +524,6 @@ export function createApartmentTextures(): ApartmentTextures {
     livingFloor: loadTex('./textures/living-floor.webp', 3.5, 2.5),
     livingFloorNormal: loadTex('./textures/living-floor-normal.webp', 3.5, 2.5, true),
     livingFloorRough: loadTex('./textures/living-floor-rough.webp', 3.5, 2.5, true),
-    // Hall uses the dark charcoal slate floor matching hall-2.webp!
     hallFloor: loadTex('./textures/kitchen-floor.webp', 2, 3),
     hallFloorNormal: loadTex('./textures/kitchen-floor-normal.webp', 2, 3, true),
     hallWallpaper: loadTex('./textures/hall-wallpaper.webp', 3, 1.5),
@@ -365,5 +558,12 @@ export function createApartmentTextures(): ApartmentTextures {
     curtainPattern,
     plasterBump,
     fabricBump,
+    wallPlasterAO,
+    sofaMelange,
+    quiltedBedspread,
+    checkeredDuvet,
+    softShadow,
+    clockFace,
+    rugWeave,
   };
 }

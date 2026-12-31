@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { CEILING_HEIGHT } from '../data/apartmentData';
 import { BoxCollider } from '../types';
 import { ApartmentTextures } from './textures';
@@ -21,14 +22,26 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   const candleFlames: THREE.Mesh[] = [];
   const lampBulbs: THREE.MeshStandardMaterial[] = [];
 
-  // ===================== PBR MATERIALS =====================
+  // ===================== RICH PBR MATERIALS =====================
   const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf7f8fa, roughness: 0.34, metalness: 0.02 });
   const glossyWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.09, metalness: 0.08 });
   const greyFabricMat = new THREE.MeshStandardMaterial({
-    color: 0xa4acb5,
+    map: textures.sofaMelange,
     roughness: 0.92,
     bumpMap: textures.fabricBump,
+    bumpScale: 0.014,
+  });
+  const quiltedBedMat = new THREE.MeshStandardMaterial({
+    map: textures.quiltedBedspread,
+    roughness: 0.88,
+    bumpMap: textures.fabricBump,
     bumpScale: 0.012,
+  });
+  const checkeredBedMat = new THREE.MeshStandardMaterial({
+    map: textures.checkeredDuvet,
+    roughness: 0.9,
+    bumpMap: textures.fabricBump,
+    bumpScale: 0.01,
   });
   const lightGreyFabricMat = new THREE.MeshStandardMaterial({
     color: 0xd0d5dc,
@@ -54,8 +67,8 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   const screenMat = new THREE.MeshStandardMaterial({ color: 0x090b0f, roughness: 0.05, metalness: 0.72 });
   const monitorGlowMat = new THREE.MeshStandardMaterial({
     color: 0x111827,
-    emissive: 0x1e293b,
-    emissiveIntensity: 0.45,
+    emissive: 0x1e3a5f,
+    emissiveIntensity: 0.42,
     roughness: 0.06,
     metalness: 0.5,
   });
@@ -70,9 +83,16 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     side: THREE.DoubleSide,
   });
   const woodLightMat = new THREE.MeshStandardMaterial({ color: 0xd6b084, roughness: 0.62 });
+  const oakCuttingMat = new THREE.MeshStandardMaterial({ color: 0xb68652, roughness: 0.55 });
   const saunaBenchMat = new THREE.MeshStandardMaterial({ map: textures.saunaWood, roughness: 0.66 });
   const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xe8f0f8, metalness: 0.98, roughness: 0.02 });
   const seamMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.6 });
+  const shadowDecalMat = new THREE.MeshBasicMaterial({
+    map: textures.softShadow,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false,
+  });
 
   const tvLedMat = new THREE.MeshStandardMaterial({
     color: 0x3b82f6,
@@ -88,7 +108,14 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     roughness: 0.45,
   });
 
-  // ===================== GEOMETRY HELPERS =====================
+  // ===================== HELPERS =====================
+  function addSoftShadow(w: number, d: number, x: number, z: number, y = 0.005) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), shadowDecalMat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y, z);
+    group.add(m);
+  }
+
   function rbox(
     w: number,
     h: number,
@@ -102,7 +129,7 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     parent: THREE.Object3D = group
   ): THREE.Mesh {
     const r = Math.min(radius, w * 0.42, h * 0.42, d * 0.42);
-    const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), mat);
+    const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, r), mat);
     m.position.set(x, y, z);
     m.castShadow = true;
     m.receiveShadow = true;
@@ -147,10 +174,9 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     return m;
   }
 
-  /** Realistic 3D Pleated Curtain with sinusoidal cloth folds + chrome rod */
   function addPleatedCurtain(x: number, z: number, width: number, height: number, axis: 'x' | 'z') {
-    const segsX = 24;
-    const segsY = 6;
+    const segsX = 20;
+    const segsY = 5;
     const geo = new THREE.PlaneGeometry(width, height, segsX, segsY);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
@@ -171,23 +197,18 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
 
   function addCurtainRod(x1: number, z1: number, x2: number, z2: number, y = CEILING_HEIGHT - 0.14) {
     const len = Math.hypot(x2 - x1, z2 - z1);
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, len, 12), chromeMat);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, len, 10), chromeMat);
     rod.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
-    if (Math.abs(x2 - x1) > Math.abs(z2 - z1)) {
-      rod.rotation.z = Math.PI / 2;
-    } else {
-      rod.rotation.x = Math.PI / 2;
-    }
+    if (Math.abs(x2 - x1) > Math.abs(z2 - z1)) rod.rotation.z = Math.PI / 2;
+    else rod.rotation.x = Math.PI / 2;
     group.add(rod);
   }
 
-  /** Sculpted realistic indoor plant with curved stems & layered leaves */
   function addPlant(x: number, y: number, z: number, scale = 1) {
     const pGroup = new THREE.Group();
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.1 * scale, 0.24 * scale, 20), potMat);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.1 * scale, 0.24 * scale, 16), potMat);
     pot.position.y = 0.12 * scale;
-    pot.castShadow = true;
-    const soil = new THREE.Mesh(new THREE.CircleGeometry(0.13 * scale, 16), soilMat);
+    const soil = new THREE.Mesh(new THREE.CircleGeometry(0.13 * scale, 12), soilMat);
     soil.rotation.x = -Math.PI / 2;
     soil.position.y = 0.235 * scale;
     pGroup.add(pot, soil);
@@ -199,35 +220,33 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
       const h = (0.28 + tier * 0.34) * scale;
       const spread = (0.09 + tier * 0.1) * scale;
 
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006 * scale, 0.01 * scale, h, 6), plantGreenMat);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006 * scale, 0.01 * scale, h, 5), plantGreenMat);
       stem.position.set(Math.cos(angle) * spread * 0.45, 0.2 * scale + h * 0.42, Math.sin(angle) * spread * 0.45);
       stem.rotation.z = -Math.cos(angle) * 0.32;
       stem.rotation.x = Math.sin(angle) * 0.32;
       pGroup.add(stem);
 
       const leaf = new THREE.Mesh(
-        new THREE.SphereGeometry(0.1 * scale, 10, 8),
+        new THREE.SphereGeometry(0.1 * scale, 8, 6),
         i % 2 === 0 ? plantGreenMat : plantLightGreenMat
       );
       leaf.scale.set(0.75, 0.16, 1.55);
       leaf.position.set(Math.cos(angle) * spread, 0.22 * scale + h * 0.85, Math.sin(angle) * spread);
       leaf.rotation.y = -angle + Math.PI / 2;
       leaf.rotation.x = 0.28;
-      leaf.castShadow = true;
       pGroup.add(leaf);
     }
     pGroup.position.set(x, y, z);
     group.add(pGroup);
   }
 
-  /** Sculpted Ergonomic Office Chair (exact match to vardagsrum-1.webp: 5-star caster wheels, pneumatic pole, contoured black seat, curved light-grey/black backrest, armrests!) */
   function addErgonomicOfficeChair(x: number, z: number, rotY: number) {
+    addSoftShadow(0.75, 0.75, x, z);
     const chair = new THREE.Group();
     chair.position.set(x, 0, z);
     chair.rotation.y = rotY;
 
-    // 5-star base with individual arms & dual caster wheels
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.07, 16), blackMetalMat);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.07, 14), blackMetalMat);
     hub.position.y = 0.09;
     chair.add(hub);
 
@@ -237,58 +256,46 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
       arm.position.set(Math.sin(a) * 0.15, 0.08, Math.cos(a) * 0.15);
       arm.rotation.y = a;
       arm.rotation.x = 0.08;
-      arm.castShadow = true;
       chair.add(arm);
 
-      // Wheel caster fork + wheel
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.032, 14), blackMetalMat);
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.032, 12), blackMetalMat);
       wheel.rotation.z = Math.PI / 2;
       wheel.rotation.y = a;
       wheel.position.set(Math.sin(a) * 0.28, 0.028, Math.cos(a) * 0.28);
       chair.add(wheel);
     }
 
-    // Pneumatic chrome/black gas lift cylinder
-    const liftOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.24, 16), blackMetalMat);
+    const liftOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.03, 0.24, 14), blackMetalMat);
     liftOuter.position.y = 0.22;
-    const liftChrome = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 16), chromeMat);
+    const liftChrome = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 14), chromeMat);
     liftChrome.position.y = 0.36;
     const mech = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.07, 0.24, 2, 0.015), blackMetalMat);
     mech.position.y = 0.43;
     chair.add(liftOuter, liftChrome, mech);
 
-    // Contoured padded black seat cushion
-    const seat = new THREE.Mesh(new RoundedBoxGeometry(0.49, 0.085, 0.47, 4, 0.035), darkGreyFabricMat);
+    const seat = new THREE.Mesh(new RoundedBoxGeometry(0.49, 0.085, 0.47, 3, 0.035), darkGreyFabricMat);
     seat.position.set(0, 0.49, 0.01);
-    seat.castShadow = true;
-    seat.receiveShadow = true;
     chair.add(seat);
 
-    // Spine bracket connecting seat to backrest
     const spine = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.26, 0.045, 2, 0.015), blackMetalMat);
     spine.position.set(0, 0.56, 0.24);
     spine.rotation.x = -0.18;
     chair.add(spine);
 
-    // Two-tone contoured backrest (lower dark band + upper light-grey linen shell — exact match to vardagsrum-1.webp!)
-    const backLower = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.2, 0.055, 4, 0.022), darkGreyFabricMat);
+    const backLower = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.2, 0.055, 3, 0.022), darkGreyFabricMat);
     backLower.position.set(0, 0.69, 0.235);
     backLower.rotation.x = -0.09;
-    backLower.castShadow = true;
     chair.add(backLower);
 
-    const backUpper = new THREE.Mesh(new RoundedBoxGeometry(0.43, 0.42, 0.055, 4, 0.025), lightGreyFabricMat);
+    const backUpper = new THREE.Mesh(new RoundedBoxGeometry(0.43, 0.42, 0.055, 3, 0.025), lightGreyFabricMat);
     backUpper.position.set(0, 0.96, 0.26);
     backUpper.rotation.x = -0.07;
-    backUpper.castShadow = true;
-    backUpper.receiveShadow = true;
     chair.add(backUpper);
 
-    // Sculpted armrests (left & right)
     for (const side of [-1, 1]) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.2, 0.04), blackMetalMat);
       post.position.set(side * 0.265, 0.57, 0.03);
-      const pad = new THREE.Mesh(new RoundedBoxGeometry(0.065, 0.032, 0.25, 3, 0.012), blackMetalMat);
+      const pad = new THREE.Mesh(new RoundedBoxGeometry(0.065, 0.032, 0.25, 2, 0.012), blackMetalMat);
       pad.position.set(side * 0.265, 0.68, 0.01);
       chair.add(post, pad);
     }
@@ -297,38 +304,33 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     colliders.push({ minX: x - 0.3, maxX: x + 0.3, minZ: z - 0.3, maxZ: z + 0.3, active: true });
   }
 
-  /** Sculpted Motorized Standing Desk + Monitor + Keyboard + Mouse (matches vardagsrum-1.webp) */
   function addStandingDeskSetup(x: number, z: number) {
+    addSoftShadow(1.5, 0.8, x, z);
     const desk = new THREE.Group();
     desk.position.set(x, 0, z);
 
-    // Slim beveled desktop
     rbox(1.38, 0.035, 0.72, 0, 0.75, 0, darkWoodDeskMat, 0.01, false, desk);
-
-    // Motorized T-shaped steel legs with horizontal feet & crossbar
     for (const lx of [-0.56, 0.56]) {
-      // Foot bar on floor
       rbox(0.07, 0.03, 0.62, lx, 0.015, 0, blackMetalMat, 0.008, false, desk);
-      // Lower leg column
       rbox(0.065, 0.42, 0.065, lx, 0.23, 0, blackMetalMat, 0.008, false, desk);
-      // Upper telescopic column
       rbox(0.055, 0.32, 0.055, lx, 0.58, 0, blackMetalMat, 0.006, false, desk);
     }
-    // Under-desk steel frame beam
     box(1.12, 0.04, 0.05, 0, 0.71, 0, blackMetalMat, false, desk);
 
-    // Widescreen slim-bezel monitor on sleek stand
-    rbox(0.24, 0.015, 0.19, 0, 0.775, -0.18, blackMetalMat, 0.005, false, desk); // base
-    box(0.055, 0.22, 0.025, 0, 0.89, -0.22, blackMetalMat, false, desk); // neck
-    rbox(0.68, 0.4, 0.028, 0, 1.04, -0.19, blackMetalMat, 0.008, false, desk); // chassis
+    rbox(0.24, 0.015, 0.19, 0, 0.775, -0.18, blackMetalMat, 0.005, false, desk);
+    box(0.055, 0.22, 0.025, 0, 0.89, -0.22, blackMetalMat, false, desk);
+    rbox(0.68, 0.4, 0.028, 0, 1.04, -0.19, blackMetalMat, 0.008, false, desk);
     const display = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.37), monitorGlowMat);
     display.position.set(0, 1.04, -0.174);
     desk.add(display);
 
-    // Mousepad, mechanical keyboard & wireless mouse
+    // Desk coffee mug + mousepad + mechanical keyboard + wireless mouse
     rbox(0.75, 0.005, 0.32, -0.02, 0.77, 0.1, darkGreyFabricMat, 0.002, false, desk);
     rbox(0.36, 0.02, 0.13, -0.08, 0.782, 0.1, blackMetalMat, 0.005, false, desk);
     rbox(0.065, 0.028, 0.11, 0.22, 0.784, 0.11, blackMetalMat, 0.012, false, desk);
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.035, 0.09, 12), glossyWhiteMat);
+    mug.position.set(0.45, 0.815, 0.12);
+    desk.add(mug);
 
     group.add(desk);
     colliders.push({ minX: x - 0.7, maxX: x + 0.7, minZ: z - 0.38, maxZ: z + 0.38, active: true });
@@ -342,7 +344,7 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
       roughness: 0.16,
     });
     lampBulbs.push(mat);
-    const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 16, 14), mat);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 10), mat);
     m.position.set(x, y, z);
     group.add(m);
     return m;
@@ -351,23 +353,23 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   // =========================================================================
   // 1. VARDAGSRUM (x: 0..5.20, z: 0..3.75)
   // =========================================================================
-  // Sculpted Grey U-Sofa with individual rounded seat cushions, armrests & pillows
-  // Sofa base frame + legs
+  addSoftShadow(3.3, 1.25, 1.72, 0.58);
+  addSoftShadow(1.1, 1.15, 0.72, 1.48);
+  addSoftShadow(1.05, 1.0, 2.74, 1.42);
   rbox(2.92, 0.18, 0.92, 1.72, 0.13, 0.55, greyFabricMat, 0.03, true);
   rbox(0.9, 0.18, 0.95, 0.72, 0.13, 1.48, greyFabricMat, 0.03, true);
   rbox(0.86, 0.18, 0.82, 2.74, 0.13, 1.42, greyFabricMat, 0.03, true);
-  // Individual plush seat cushions
   for (const sx of [0.72, 1.4, 2.06, 2.74]) {
     rbox(0.65, 0.18, 0.82, sx, 0.31, 0.59, greyFabricMat, 0.055);
   }
   rbox(0.86, 0.18, 0.96, 0.72, 0.31, 1.48, greyFabricMat, 0.055);
   rbox(0.84, 0.18, 0.84, 2.74, 0.31, 1.42, greyFabricMat, 0.055);
-  // Backrests & adjustable headrests
+  // Draped folded throw blanket over right chaise!
+  rbox(0.42, 0.04, 0.65, 2.92, 0.415, 1.55, lightGreyFabricMat, 0.015);
   rbox(2.92, 0.48, 0.22, 1.72, 0.62, 0.18, greyFabricMat, 0.05);
   for (const hx of [0.85, 1.42, 2.02, 2.6]) {
     rbox(0.48, 0.18, 0.14, hx, 0.92, 0.2, greyFabricMat, 0.045);
   }
-  // Angled throw pillows
   const p1 = rbox(0.36, 0.34, 0.14, 1.22, 0.56, 0.36, darkGreyFabricMat, 0.05);
   p1.rotation.set(-0.22, 0.2, 0.08);
   const p2 = rbox(0.36, 0.34, 0.14, 2.24, 0.56, 0.36, darkGreyFabricMat, 0.05);
@@ -375,56 +377,68 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   const p3 = rbox(0.34, 0.32, 0.13, 1.45, 0.54, 0.38, lightGreyFabricMat, 0.05);
   p3.rotation.set(-0.25, -0.1, 0.05);
 
-  // Textured Rug + Sculpted Marble Coffee Table with decorative vase
+  // Textured Scandinavian Rug + Marble Coffee Table with vase, reeds, books & candle tray!
   const rug = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.1, 1.5),
-    new THREE.MeshStandardMaterial({
-      color: 0xd9dde2,
-      roughness: 0.96,
-      bumpMap: textures.fabricBump,
-      bumpScale: 0.015,
-    })
+    new THREE.PlaneGeometry(2.15, 1.52),
+    new THREE.MeshStandardMaterial({ map: textures.rugWeave, roughness: 0.96, bumpMap: textures.fabricBump, bumpScale: 0.015 })
   );
   rug.rotation.x = -Math.PI / 2;
   rug.position.set(1.75, 0.008, 1.78);
   rug.receiveShadow = true;
   group.add(rug);
 
+  addSoftShadow(1.3, 0.8, 1.75, 1.78, 0.011);
   rbox(1.18, 0.055, 0.68, 1.75, 0.45, 1.78, marbleMat, 0.02, true);
   rbox(0.32, 0.42, 0.4, 1.75, 0.21, 1.78, new THREE.MeshStandardMaterial({ color: 0xb0b7c0, roughness: 0.45 }), 0.025);
-  // Ceramic vase + pampas reeds on coffee table
-  const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.24, 16), glossyWhiteMat);
-  vase.position.set(1.75, 0.59, 1.78);
+  // Decorative ceramic vase + dried reeds + stacked coffee-table books
+  const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.22, 14), glossyWhiteMat);
+  vase.position.set(1.75, 0.58, 1.78);
   group.add(vase);
+  for (let i = 0; i < 6; i++) {
+    const reed = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.38, 5), woodLightMat);
+    reed.position.set(1.75 + Math.cos(i) * 0.03, 0.78, 1.78 + Math.sin(i) * 0.03);
+    reed.rotation.set(Math.sin(i) * 0.18, 0, Math.cos(i) * 0.18);
+    group.add(reed);
+  }
+  rbox(0.24, 0.026, 0.18, 1.42, 0.49, 1.78, darkGreyFabricMat, 0.005);
+  rbox(0.2, 0.022, 0.15, 1.43, 0.514, 1.78, whiteMat, 0.004);
 
   // Two high-res framed paintings above sofa
   function addFramedArt(tex: THREE.Texture, x: number, y: number, z: number, w: number, h: number) {
-    const frame = new THREE.Mesh(new RoundedBoxGeometry(w + 0.07, h + 0.07, 0.036, 2, 0.006), glossyWhiteMat);
+    const frame = new THREE.Mesh(new RoundedBoxGeometry(w + 0.08, h + 0.08, 0.038, 2, 0.006), glossyWhiteMat);
     frame.position.set(x, y, z);
     frame.castShadow = true;
-    const art = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, h),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.22 })
-    );
-    art.position.set(x, y, z + 0.02);
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.2 }));
+    art.position.set(x, y, z + 0.021);
     group.add(frame, art);
   }
   addFramedArt(textures.paintingLeft, 1.38, 1.66, 0.025, 0.6, 0.84);
   addFramedArt(textures.paintingRight, 2.18, 1.66, 0.025, 0.66, 0.84);
 
-  // 5-globe chrome arc lamp
-  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.05, 24), marbleMat);
+  // Real curved 4-arm chrome arc floor lamp behind sofa corner!
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.05, 20), marbleMat);
   lampBase.position.set(0.28, 0.025, 0.28);
-  const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.02, 1.9, 12), chromeMat);
-  lampPole.position.set(0.28, 0.98, 0.28);
-  group.add(lampBase, lampPole);
+  group.add(lampBase);
   for (let i = 0; i < 4; i++) {
-    addBulb(0.42 + i * 0.14, 1.76 + (i % 2) * 0.14, 0.42 + i * 0.08, 0.055, 0xfff8eb);
+    const endX = 0.44 + i * 0.16;
+    const endY = 1.68 + (i % 2) * 0.18;
+    const endZ = 0.44 + i * 0.1;
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(0.28, 0.05, 0.28),
+      new THREE.Vector3(0.28 + i * 0.05, endY + 0.35, 0.28 + i * 0.04),
+      new THREE.Vector3(endX, endY, endZ)
+    );
+    const arm = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.008, 6, false), chromeMat);
+    group.add(arm);
+    addBulb(endX, endY, endZ, 0.052, 0xfff8eb);
   }
 
-  // Glossy White TV Bench with Blue LED Strip + Slim Bezel TV
+  // Glossy White TV Bench with Blue LED Strip, Media Box, Soundbar + Slim Bezel TV
+  addSoftShadow(2.15, 0.56, 1.95, 3.44);
   rbox(1.98, 0.4, 0.44, 1.95, 0.21, 3.44, glossyWhiteMat, 0.018, true);
   box(1.9, 0.085, 0.035, 1.95, 0.27, 3.22, tvLedMat);
+  // Media receiver box + soundbar on TV bench
+  rbox(0.88, 0.055, 0.08, 1.95, 0.44, 3.3, blackMetalMat, 0.01);
   rbox(0.54, 0.025, 0.22, 1.95, 0.425, 3.46, chromeMat, 0.008);
   rbox(1.4, 0.8, 0.035, 1.95, 0.86, 3.48, blackMetalMat, 0.008);
   const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.76), screenMat);
@@ -433,26 +447,31 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   group.add(tvScreen);
 
   addPlant(0.36, 0, 3.35, 1.75);
-
-  // Standing desk + sculpted ergonomic office chair!
   addStandingDeskSetup(4.05, 0.46);
   addErgonomicOfficeChair(4.05, 1.08, 0.18);
 
-  // 3D Pleated Curtains + Chrome Curtain Rods
   addCurtainRod(0.08, 0.7, 0.08, 3.55);
   addPleatedCurtain(0.08, 0.88, 0.42, 2.48, 'z');
   addPleatedCurtain(0.08, 3.38, 0.38, 2.48, 'z');
   addCurtainRod(2.42, 0.08, 4.78, 0.08);
   addPleatedCurtain(2.6, 0.08, 0.4, 2.48, 'x');
   addPleatedCurtain(4.6, 0.08, 0.4, 2.48, 'x');
-  addBulb(2.15, CEILING_HEIGHT - 0.18, 1.85, 0.11, 0xfff8e7);
+  // Modern chrome twig ceiling chandelier
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.55, 6), chromeMat);
+    twig.position.set(2.15 + Math.cos(a) * 0.22, CEILING_HEIGHT - 0.16, 1.85 + Math.sin(a) * 0.22);
+    twig.rotation.z = Math.PI / 2 - 0.25;
+    twig.rotation.y = a;
+    group.add(twig);
+  }
+  addBulb(2.15, CEILING_HEIGHT - 0.18, 1.85, 0.08, 0xfff8e7);
 
   // =========================================================================
   // 2. KÖK (x: 6.90..10.05, z: 0..3.35)
   // =========================================================================
   rbox(2.38, 0.88, 0.6, 8.15, 0.44, 0.31, whiteMat, 0.01, true);
   rbox(0.6, 0.88, 1.25, 7.26, 0.44, 1.22, whiteMat, 0.01, true);
-  // Subtle cabinet drawer seam lines & chrome pulls
   for (const cx of [7.55, 8.15, 8.75]) {
     box(0.006, 0.84, 0.01, cx, 0.44, 0.612, seamMat);
     box(0.14, 0.014, 0.02, cx + 0.28, 0.76, 0.62, chromeMat);
@@ -462,26 +481,36 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   box(2.38, 0.56, 0.02, 8.15, 1.2, 0.02, marbleMat);
   box(0.02, 0.56, 1.82, 6.97, 1.2, 0.94, marbleMat);
   rbox(2.38, 1.08, 0.36, 8.15, 2.02, 0.19, whiteMat, 0.008);
+  // Warm under-cabinet LED strip illuminating the marble counter!
+  box(2.32, 0.014, 0.02, 8.15, 1.47, 0.34, new THREE.MeshBasicMaterial({ color: 0xfff3d6 }));
   for (const cx of [7.55, 8.15, 8.75]) {
     box(0.006, 1.04, 0.01, cx, 2.02, 0.372, seamMat);
   }
 
+  // Kitchen counter micro-props (wooden cutting board, olive oil bottles, tulip vase!)
+  rbox(0.28, 0.36, 0.02, 8.72, 1.1, 0.08, oakCuttingMat, 0.01);
+  const oil1 = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.22, 10), plantGreenMat);
+  oil1.position.set(7.16, 1.03, 0.65);
+  const oil2 = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.18, 10), blackMetalMat);
+  oil2.position.set(7.24, 1.01, 0.7);
+  group.add(oil1, oil2);
+  addPlant(8.98, 0.92, 0.22, 0.45);
+
   // Tall oven/micro unit
   rbox(0.64, CEILING_HEIGHT - 0.06, 0.62, 9.68, (CEILING_HEIGHT - 0.06) / 2, 0.32, whiteMat, 0.01, true);
   rbox(0.56, 0.56, 0.035, 9.68, 1.18, 0.635, screenMat, 0.008);
-  box(0.46, 0.02, 0.035, 9.68, 1.4, 0.66, chromeMat); // oven handle
+  box(0.46, 0.02, 0.035, 9.68, 1.4, 0.66, chromeMat);
   rbox(0.56, 0.38, 0.035, 9.68, 1.68, 0.635, screenMat, 0.008);
 
   // Cooktop + angled black hood
   rbox(0.52, 0.02, 0.62, 7.26, 0.925, 1.15, screenMat, 0.004);
-  const hood = new THREE.Mesh(new RoundedBoxGeometry(0.45, 0.52, 0.68, 3, 0.015), screenMat);
+  const hood = new THREE.Mesh(new RoundedBoxGeometry(0.45, 0.52, 0.68, 2, 0.015), screenMat);
   hood.position.set(7.18, 1.72, 1.15);
   hood.rotation.z = -0.35;
-  hood.castShadow = true;
   group.add(hood);
   box(0.24, 0.72, 0.28, 7.08, 2.26, 1.15, blackMetalMat);
 
-  // Letterboard + candles
+  // Letterboard + flickering candles
   const lb = new THREE.Mesh(
     new THREE.PlaneGeometry(0.38, 0.48),
     new THREE.MeshStandardMaterial({ map: textures.kitchenLetterboard, roughness: 0.38 })
@@ -494,26 +523,30 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     [7.22, 1.56, 0.28],
     [7.26, 1.66, 0.22],
   ]) {
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, ch, 12), glossyWhiteMat);
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, ch, 10), glossyWhiteMat);
     stick.position.set(cx, 0.92 + ch / 2, cz);
-    const flameMat = new THREE.MeshBasicMaterial({ color: 0xffb703 });
-    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), flameMat);
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffb703 }));
     flame.scale.set(0.7, 1.6, 0.7);
     flame.position.set(cx, 0.93 + ch + 0.02, cz);
     candleFlames.push(flame);
     group.add(stick, flame);
   }
 
-  // Sink + matte black curved faucet
   rbox(0.56, 0.02, 0.42, 8.2, 0.922, 0.32, chromeMat, 0.004);
   box(0.028, 0.32, 0.028, 8.2, 1.08, 0.14, blackMetalMat);
   box(0.028, 0.028, 0.16, 8.2, 1.24, 0.21, blackMetalMat);
 
-  // Fridge/freezer + pantry
   rbox(0.95, CEILING_HEIGHT - 0.08, 0.62, 7.45, (CEILING_HEIGHT - 0.08) / 2, 2.98, whiteMat, 0.01, true);
 
-  // Dining table + 4 detailed white Scandinavian chairs
+  // Dining table + table runner + plates + 4 white chairs + Scandinavian Wall Clock!
+  addSoftShadow(1.15, 1.45, 9.42, 2.28);
   rbox(0.8, 0.045, 1.24, 9.42, 0.75, 2.28, glossyWhiteMat, 0.014, true);
+  box(0.28, 0.006, 1.22, 9.42, 0.776, 2.28, lightGreyFabricMat); // table runner
+  for (const pz of [2.0, 2.56]) {
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.014, 14), glossyWhiteMat);
+    plate.position.set(9.18, 0.78, pz);
+    group.add(plate);
+  }
   for (const [lx, lz] of [
     [9.07, 1.71],
     [9.77, 1.71],
@@ -523,7 +556,6 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     box(0.045, 0.74, 0.045, lx, 0.37, lz, whiteMat);
   }
   for (const cz of [2.0, 2.56]) {
-    // Left chairs with 4 legs + slatted backrest
     rbox(0.4, 0.04, 0.4, 8.88, 0.46, cz, whiteMat, 0.012, true);
     for (const [clx, clz] of [
       [-0.17, -0.17],
@@ -534,11 +566,19 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
       box(0.032, 0.45, 0.032, 8.88 + clx, 0.225, cz + clz, whiteMat);
     }
     rbox(0.035, 0.48, 0.4, 8.7, 0.7, cz, whiteMat, 0.01);
-    // Right chairs
     rbox(0.4, 0.04, 0.4, 9.9, 0.46, cz, whiteMat, 0.012);
   }
+  // Wall clock on east wall next to dining table (matches kok-3.webp!)
+  const clockMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(0.17, 24),
+    new THREE.MeshStandardMaterial({ map: textures.clockFace, roughness: 0.35 })
+  );
+  clockMesh.position.set(10.02, 1.88, 2.88);
+  clockMesh.rotation.y = -Math.PI / 2;
+  group.add(clockMesh);
+
   const kLamp = new THREE.Mesh(
-    new THREE.SphereGeometry(0.24, 24, 18),
+    new THREE.SphereGeometry(0.24, 20, 14),
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, transparent: true, opacity: 0.9 })
   );
   kLamp.position.set(9.38, 1.98, 2.28);
@@ -546,7 +586,8 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addBulb(9.38, 1.98, 2.28, 0.09, 0xfff5dc);
 
   // =========================================================================
-  // 3. SOVRUM VÄNSTER (x: 0..4.00, z: 3.75..6.45)
+  // 3. SOVRUM VÄNSTER (x: 0..4.00, z: 3.75..6.45) — FIXED 180° TO MATCH sovrum-vanster-1.webp!
+  //    3D Wavy Wall & Double Bed are on the LEFT wall (z = 6.42), TV is on the RIGHT wall (z = 3.82)!
   // =========================================================================
   const wavePlane = new THREE.Mesh(
     new THREE.PlaneGeometry(3.86, CEILING_HEIGHT - 0.04),
@@ -557,18 +598,40 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
       roughness: 0.58,
     })
   );
-  wavePlane.position.set(1.98, CEILING_HEIGHT / 2, 3.82);
+  wavePlane.position.set(1.98, CEILING_HEIGHT / 2, 6.42);
+  wavePlane.rotation.y = Math.PI;
   wavePlane.receiveShadow = true;
   group.add(wavePlane);
 
-  rbox(1.88, 1.15, 0.14, 1.75, 0.62, 3.92, greyFabricMat, 0.04, true);
-  rbox(1.84, 0.48, 2.04, 1.75, 0.24, 4.95, greyFabricMat, 0.055, true);
-  rbox(0.44, 0.28, 0.18, 1.25, 0.6, 4.18, whiteMat, 0.06);
-  rbox(0.44, 0.28, 0.18, 1.75, 0.6, 4.24, pinkPillowMat, 0.06);
-  rbox(0.44, 0.28, 0.18, 2.25, 0.6, 4.18, pinkPillowMat, 0.06);
-  rbox(0.44, 0.48, 0.38, 2.96, 0.24, 4.08, whiteMat, 0.015, true);
+  // Double bed pushed against z = 6.40 with tufted grey headboard + quilted diamond bedspread!
+  addSoftShadow(2.05, 2.2, 1.72, 5.34);
+  rbox(1.88, 1.18, 0.14, 1.72, 0.62, 6.32, greyFabricMat, 0.04, true); // tufted headboard
+  // 3D diamond tuft buttons on headboard
+  for (const bx of [1.1, 1.4, 1.72, 2.04, 2.34]) {
+    for (const by of [0.78, 1.0]) {
+      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), darkGreyFabricMat);
+      btn.position.set(bx, by, 6.245);
+      group.add(btn);
+    }
+  }
+  rbox(1.84, 0.48, 2.02, 1.72, 0.24, 5.32, quiltedBedMat, 0.055, true); // quilted bedspread
+  // Folded cream knitted throw across foot of bed
+  rbox(1.86, 0.08, 0.48, 1.72, 0.47, 4.55, lightGreyFabricMat, 0.03);
+  // Fluffy pink & white pillows along headboard (z = 6.08)
+  rbox(0.44, 0.28, 0.18, 1.22, 0.6, 6.08, whiteMat, 0.06);
+  rbox(0.44, 0.28, 0.18, 1.72, 0.6, 6.02, pinkPillowMat, 0.06);
+  rbox(0.44, 0.28, 0.18, 2.22, 0.6, 6.08, pinkPillowMat, 0.06);
 
-  // IKEA PS 2014 pendant lamp
+  // White nightstand + bedside lamp + book next to bed (closest to doorway, x = 2.95)
+  addSoftShadow(0.55, 0.48, 2.96, 6.18);
+  rbox(0.44, 0.48, 0.38, 2.96, 0.24, 6.18, whiteMat, 0.015, true);
+  const nLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.16, 12), glossyWhiteMat);
+  nLampBase.position.set(2.96, 0.56, 6.18);
+  const nLampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.14, 14), lightGreyFabricMat);
+  nLampShade.position.set(2.96, 0.68, 6.18);
+  group.add(nLampBase, nLampShade);
+
+  // IKEA PS 2014 "Death Star" pendant lamp (white outer shell + warm copper inner core)
   const psLamp = new THREE.Mesh(
     new THREE.IcosahedronGeometry(0.22, 1),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32, flatShading: true })
@@ -577,7 +640,8 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   group.add(psLamp);
   addBulb(1.95, CEILING_HEIGHT - 0.48, 5.1, 0.12, 0xffb36b);
 
-  rbox(1.06, 0.62, 0.035, 1.85, 1.55, 6.41, screenMat, 0.006);
+  // Wall-mounted TV on RIGHT wall opposite bed (z = 3.83)!
+  rbox(1.06, 0.62, 0.035, 1.82, 1.55, 3.83, screenMat, 0.006);
   addCurtainRod(0.08, 4.12, 0.08, 6.08);
   addPleatedCurtain(0.08, 4.28, 0.36, 2.48, 'z');
   addPleatedCurtain(0.08, 5.9, 0.36, 2.48, 'z');
@@ -586,7 +650,7 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addPlant(0.12, 0.87, 5.5, 0.45);
 
   // =========================================================================
-  // 4. SOVRUM HÖGER (x: 6.85..10.05, z: 3.35..6.45)
+  // 4. SOVRUM HÖGER (x: 6.85..10.05, z: 3.35..6.45) — FIXED BED & REAL MIRROR RIGHT NEXT TO DOOR!
   // =========================================================================
   const knotPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(3.08, CEILING_HEIGHT - 0.04),
@@ -596,27 +660,35 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   knotPlane.rotation.y = Math.PI;
   group.add(knotPlane);
 
-  rbox(0.54, CEILING_HEIGHT - 0.08, 1.82, 7.19, (CEILING_HEIGHT - 0.08) / 2, 5.46, whiteMat, 0.01, true);
-  box(0.02, CEILING_HEIGHT - 0.16, 0.88, 7.47, (CEILING_HEIGHT - 0.08) / 2, 5.01, mirrorMat);
-  box(0.02, CEILING_HEIGHT - 0.16, 0.88, 7.47, (CEILING_HEIGHT - 0.08) / 2, 5.91, mirrorMat);
-  box(0.03, CEILING_HEIGHT - 0.1, 0.03, 7.48, (CEILING_HEIGHT - 0.08) / 2, 5.46, chromeMat);
+  // Sliding Mirror Wardrobe RIGHT NEXT TO THE DOORWAY (z: 4.38..6.34) WITH REAL-TIME REFLECTION!
+  rbox(0.54, CEILING_HEIGHT - 0.08, 1.94, 7.19, (CEILING_HEIGHT - 0.08) / 2, 5.36, whiteMat, 0.01, true);
+  const realMirror = new Reflector(new THREE.PlaneGeometry(1.88, CEILING_HEIGHT - 0.16), {
+    clipBias: 0.003,
+    textureWidth: 512,
+    textureHeight: 512,
+    color: 0xd8e0e8,
+  });
+  realMirror.position.set(7.475, (CEILING_HEIGHT - 0.08) / 2, 5.36);
+  realMirror.rotation.y = Math.PI / 2;
+  group.add(realMirror);
+  // Brushed aluminum vertical frame & center sliding divider over the real mirror
+  box(0.03, CEILING_HEIGHT - 0.1, 0.035, 7.48, (CEILING_HEIGHT - 0.08) / 2, 5.36, chromeMat);
+  box(0.03, CEILING_HEIGHT - 0.1, 0.03, 7.48, (CEILING_HEIGHT - 0.08) / 2, 4.41, chromeMat);
+  box(0.03, CEILING_HEIGHT - 0.1, 0.03, 7.48, (CEILING_HEIGHT - 0.08) / 2, 6.31, chromeMat);
 
-  rbox(
-    1.52,
-    0.46,
-    2.02,
-    9.22,
-    0.23,
-    4.46,
-    new THREE.MeshStandardMaterial({ color: 0xe6e8eb, roughness: 0.9, bumpMap: textures.fabricBump, bumpScale: 0.01 }),
-    0.055,
-    true
-  );
-  rbox(0.44, 0.24, 0.22, 9.6, 0.56, 3.65, pinkPillowMat, 0.055);
-  rbox(0.44, 0.24, 0.22, 9.1, 0.56, 3.65, darkGreyFabricMat, 0.055);
-  rbox(0.44, 0.24, 0.22, 8.65, 0.56, 3.65, pinkPillowMat, 0.055);
+  // FIXED BED POSITION (matches 87a2a005 & c0a4ce45): Head against the WINDOW wall (x = 9.95), running along X!
+  addSoftShadow(2.15, 1.65, 8.95, 4.22);
+  rbox(2.02, 0.46, 1.52, 8.95, 0.23, 4.22, checkeredBedMat, 0.055, true);
+  // Pillows lined up right under the window (x = 9.76)
+  rbox(0.22, 0.24, 0.42, 9.76, 0.56, 3.74, pinkPillowMat, 0.055);
+  rbox(0.22, 0.24, 0.42, 9.76, 0.56, 4.22, darkGreyFabricMat, 0.055);
+  rbox(0.22, 0.24, 0.42, 9.76, 0.56, 4.7, pinkPillowMat, 0.055);
 
-  const domeLamp = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.24, 24), glossyWhiteMat);
+  // Story props matching fd5955e5 (potted floor plant + purple suitcase near knot wall)
+  addPlant(8.15, 0, 6.12, 0.72);
+  rbox(0.42, 0.62, 0.24, 7.75, 0.31, 6.2, new THREE.MeshStandardMaterial({ color: 0x3b234a, roughness: 0.65 }), 0.03);
+
+  const domeLamp = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.24, 20), glossyWhiteMat);
   domeLamp.position.set(8.55, CEILING_HEIGHT - 0.45, 4.95);
   group.add(domeLamp);
   addBulb(8.55, CEILING_HEIGHT - 0.55, 4.95, 0.07, 0xfff5dd);
@@ -626,13 +698,11 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addPleatedCurtain(9.96, 5.42, 0.36, 2.48, 'z');
 
   // =========================================================================
-  // 5. BASTU (1x1m INFRARÖD BASTU — EXACT MATCH TO bastu-1.webp!)
+  // 5. BASTU (1x1m INFRARÖD BASTU — bastu-1.webp)
   // =========================================================================
-  // Wooden outer cabin frame + top header with 2 built-in warm downlight spotlights!
   rbox(0.98, 0.14, 0.12, 4.54, 2.18, 5.2, saunaBenchMat, 0.01);
   addBulb(4.32, 2.1, 5.22, 0.035, 0xffe7b8);
   addBulb(4.78, 2.1, 5.22, 0.035, 0xffe7b8);
-  // Slatted wooden bench + heater guards
   rbox(0.92, 0.06, 0.44, 4.54, 0.46, 6.18, saunaBenchMat, 0.012, true);
   box(0.92, 0.42, 0.04, 4.54, 0.22, 5.98, saunaBenchMat);
   rbox(0.72, 0.78, 0.03, 4.54, 1.15, 6.41, irPanels, 0.008);
@@ -645,22 +715,21 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   box(0.025, 0.04, 0.06, 4.985, 1.48, 5.52, new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
 
   // =========================================================================
-  // 6. HALL (EXACT MATCH TO hall-1.webp & hall-2.webp!)
+  // 6. HALL (hall-1.webp & hall-2.webp)
   // =========================================================================
-  // Floor-to-ceiling MIRROR sliding wardrobe doors along right wall!
   rbox(0.55, CEILING_HEIGHT - 0.08, 1.82, 6.51, (CEILING_HEIGHT - 0.08) / 2, 5.48, whiteMat, 0.01, true);
   box(0.02, CEILING_HEIGHT - 0.14, 0.88, 6.23, (CEILING_HEIGHT - 0.08) / 2, 5.02, mirrorMat);
   box(0.02, CEILING_HEIGHT - 0.14, 0.88, 6.23, (CEILING_HEIGHT - 0.08) / 2, 5.94, mirrorMat);
   box(0.03, CEILING_HEIGHT - 0.1, 0.03, 6.22, (CEILING_HEIGHT - 0.08) / 2, 5.48, whiteMat);
 
-  // Black metal wall-mounted coat rack + small white radiator right inside entrance (hall-1.webp!)
+  // Black coat rack + small radiator + doormat + shoes!
   rbox(0.24, 0.03, 0.72, 5.26, 1.72, 5.82, blackMetalMat, 0.006);
   box(0.025, 0.28, 0.025, 5.16, 1.6, 5.52, blackMetalMat);
   box(0.025, 0.28, 0.025, 5.16, 1.6, 6.12, blackMetalMat);
-  // Small hallway radiator below coat rack
   rbox(0.08, 0.52, 0.42, 5.19, 0.42, 5.95, whiteMat, 0.01);
+  // Dark grey woven doormat inside entrance door
+  rbox(0.75, 0.012, 0.46, 5.67, 0.01, 6.12, darkGreyFabricMat, 0.005);
 
-  // Subtle Scandinavian white light switches next to doorways
   for (const [sx, sy, sz, rotY] of [
     [5.12, 1.08, 2.42, -Math.PI / 2],
     [6.82, 1.08, 1.85, Math.PI],
@@ -676,9 +745,8 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addBulb(5.72, CEILING_HEIGHT - 0.08, 5.1, 0.055, 0xfff4d6);
 
   // =========================================================================
-  // 7. BADRUM (EXACT MATCH TO badrum-1.webp!)
+  // 7. BADRUM (badrum-1.webp)
   // =========================================================================
-  // Curved glass shower enclosure on the left
   const showerGlassMat = new THREE.MeshPhysicalMaterial({
     color: 0xe0f2fe,
     transparent: true,
@@ -688,37 +756,41 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     side: THREE.DoubleSide,
   });
   const showerCurve = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.84, 0.84, 2.02, 24, 1, true, 0, Math.PI / 2),
+    new THREE.CylinderGeometry(0.84, 0.84, 2.02, 20, 1, true, 0, Math.PI / 2),
     showerGlassMat
   );
   showerCurve.position.set(5.28, 1.01, 0.08);
   group.add(showerCurve);
-  // Chrome shower pipe & head + exposed ceiling pipes
   box(0.028, 1.38, 0.028, 5.32, 1.5, 0.46, chromeMat);
-  const showerHead = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 24), chromeMat);
+  const showerHead = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 20), chromeMat);
   showerHead.position.set(5.52, 2.16, 0.46);
-  const ceilPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.55, 10), chromeMat);
+  const ceilPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.55, 8), chromeMat);
   ceilPipe.rotation.z = Math.PI / 2;
   ceilPipe.position.set(6.05, CEILING_HEIGHT - 0.18, 0.08);
+  // Floor drain grate
+  box(0.16, 0.008, 0.16, 5.88, 0.008, 0.92, chromeMat);
   group.add(showerHead, ceilPipe);
 
-  // White 2-drawer vanity + matte black faucet + backlit LED mirror + dark grey towels!
+  // Vanity + soap dispenser + backlit mirror + towels + bathmat + WC
+  addSoftShadow(0.5, 0.78, 6.62, 0.84, 0.008);
   rbox(0.42, 0.62, 0.68, 6.62, 0.56, 0.84, glossyWhiteMat, 0.015, true);
-  box(0.025, 0.16, 0.025, 6.72, 0.94, 0.84, blackMetalMat); // black faucet
+  box(0.025, 0.16, 0.025, 6.72, 0.94, 0.84, blackMetalMat);
   box(0.09, 0.025, 0.025, 6.68, 1.0, 0.84, blackMetalMat);
-  // Backlit LED mirror + top cylindrical lamp bar
+  // Pink soap bottle on vanity (exact match to badrum-1.webp!)
+  const soap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 10), pinkPillowMat);
+  soap.position.set(6.72, 0.94, 1.04);
+  group.add(soap);
+
   box(0.03, 0.84, 0.66, 6.81, 1.52, 0.84, mirrorMat);
   addBulb(6.77, 2.0, 0.84, 0.05, 0xffffff);
-  // Dark grey hanging towels next to mirror
   rbox(0.06, 0.48, 0.24, 6.78, 1.48, 0.34, darkGreyFabricMat, 0.02);
-  // Cream woven bathmat on beige tile floor
   rbox(0.55, 0.018, 0.85, 6.08, 0.014, 1.38, lightGreyFabricMat, 0.008);
-  // WC (bottom-right)
+  addSoftShadow(0.62, 0.46, 6.52, 1.52, 0.008);
   rbox(0.56, 0.42, 0.36, 6.52, 0.21, 1.52, glossyWhiteMat, 0.06, true);
   rbox(0.18, 0.46, 0.36, 6.72, 0.62, 1.52, glossyWhiteMat, 0.04);
 
   // =========================================================================
-  // 8. BALKONG (EXACT MATCH TO balkong-1.webp: Glass table, grey wicker chairs, Weber kettle grill, hanging dark planters!)
+  // 8. BALKONG (balkong-1.webp)
   // =========================================================================
   const glassTableMat = new THREE.MeshPhysicalMaterial({
     color: 0xdbeafe,
@@ -727,23 +799,21 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     roughness: 0.08,
     metalness: 0.1,
   });
-  const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.025, 28), glassTableMat);
+  const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.025, 24), glassTableMat);
   tableTop.position.set(-0.68, 0.72, 1.65);
-  const tableRim = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.015, 8, 28), chromeMat);
+  const tableRim = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.015, 8, 24), chromeMat);
   tableRim.rotation.x = Math.PI / 2;
   tableRim.position.set(-0.68, 0.72, 1.65);
-  const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.18, 0.7, 16), chromeMat);
+  const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.18, 0.7, 14), chromeMat);
   tableLeg.position.set(-0.68, 0.36, 1.65);
   group.add(tableTop, tableRim, tableLeg);
   colliders.push({ minX: -1.02, maxX: -0.35, minZ: 1.3, maxZ: 2.0, active: true });
 
-  // Grey wicker café chairs
   rbox(0.42, 0.05, 0.42, -0.68, 0.45, 2.25, greyFabricMat, 0.02);
   rbox(0.42, 0.42, 0.05, -0.68, 0.66, 2.44, greyFabricMat, 0.02);
   rbox(0.42, 0.05, 0.42, -0.68, 0.45, 1.12, greyFabricMat, 0.02);
 
-  // Iconic Black Weber Kettle Charcoal Grill in the corner!
-  const grillBowl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 14), screenMat);
+  const grillBowl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 12), screenMat);
   grillBowl.position.set(-0.98, 0.74, 1.05);
   const grillHandle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.03), chromeMat);
   grillHandle.position.set(-0.98, 1.01, 1.05);
@@ -758,7 +828,6 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   }
   group.add(grillBowl, grillHandle);
 
-  // 2 Dark Charcoal-Grey Planter Boxes hanging on the black railing (matches balkong-1.webp!)
   rbox(0.2, 0.2, 0.68, -1.24, 1.04, 1.55, blackMetalMat, 0.03);
   rbox(0.2, 0.2, 0.68, -1.24, 1.04, 2.65, blackMetalMat, 0.03);
   addPlant(-1.24, 1.12, 1.55, 0.52);

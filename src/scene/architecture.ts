@@ -20,10 +20,10 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   const WALL_OUTER = 0.2;
 
   const whiteWallMat = new THREE.MeshStandardMaterial({
-    color: 0xf4f6f8,
+    map: textures.wallPlasterAO,
     roughness: 0.86,
     bumpMap: textures.plasterBump,
-    bumpScale: 0.004,
+    bumpScale: 0.005,
   });
   const kitchenWallMat = new THREE.MeshStandardMaterial({
     map: textures.kitchenWallpaper,
@@ -600,9 +600,14 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   hallWpUpperLeft.rotation.y = Math.PI / 2;
   group.add(hallWpUpperLeft);
 
-  const hallWpBadrum = new THREE.Mesh(new THREE.PlaneGeometry(1.68, H), hallWpMat);
-  hallWpBadrum.position.set(6.05, H / 2, 1.965);
-  group.add(hallWpBadrum);
+  // Split hallway bathroom-wall wallpaper cleanly AROUND the bathroom doorway (x: 5.65..6.42) so it NEVER blocks the door!
+  const hallWpBadrumL = new THREE.Mesh(new THREE.PlaneGeometry(0.45, H), hallWpMat);
+  hallWpBadrumL.position.set(5.425, H / 2, 1.965);
+  const hallWpBadrumR = new THREE.Mesh(new THREE.PlaneGeometry(0.48, H), hallWpMat);
+  hallWpBadrumR.position.set(6.66, H / 2, 1.965);
+  const hallWpBadrumTop = new THREE.Mesh(new THREE.PlaneGeometry(0.77, H - 2.14), hallWpMat);
+  hallWpBadrumTop.position.set(6.035, 2.14 + (H - 2.14) / 2, 1.965);
+  group.add(hallWpBadrumL, hallWpBadrumR, hallWpBadrumTop);
 
   // Iconic warm LED ceiling cove strip running around the hall ceiling perimeter!
   const coveLedMat = new THREE.MeshBasicMaterial({ color: 0xffe4b5 });
