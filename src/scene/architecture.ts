@@ -93,6 +93,8 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
         maxX: Math.max(x1, x2),
         minZ: Math.min(z1, z2),
         maxZ: Math.max(z1, z2),
+        minY: Math.min(y1, y2),
+        maxY: Math.max(y1, y2),
         active: true,
       });
     }
@@ -652,11 +654,11 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     style: 'entrance',
   });
 
-  // Balcony railing colliders
+  // Balcony railing colliders (height 0..1.08 so you can jump over if you really want to test gravity!)
   colliders.push(
-    { minX: -1.45, maxX: -1.28, minZ: 0.8, maxZ: 3.5, active: true },
-    { minX: -1.45, maxX: 0.0, minZ: 0.75, maxZ: 0.9, active: true },
-    { minX: -1.45, maxX: 0.0, minZ: 3.4, maxZ: 3.55, active: true }
+    { minX: -1.45, maxX: -1.28, minZ: 0.8, maxZ: 3.5, minY: -0.1, maxY: 1.05, active: true },
+    { minX: -1.45, maxX: 0.0, minZ: 0.75, maxZ: 0.9, minY: -0.1, maxY: 1.05, active: true },
+    { minX: -1.45, maxX: 0.0, minZ: 3.4, maxZ: 3.55, minY: -0.1, maxY: 1.05, active: true }
   );
 
   return { group, ceilingGroup, colliders, doors };

@@ -8,8 +8,18 @@ export interface BoxCollider {
   maxX: number;
   minZ: number;
   maxZ: number;
+  minY?: number; // optional vertical bounds for multi-floor collisions
+  maxY?: number;
   id?: string;
   active?: boolean;
+}
+
+export interface PlatformSurface {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  y: number;
 }
 
 export interface InteractiveDoor {

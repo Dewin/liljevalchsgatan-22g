@@ -22,8 +22,9 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   });
   const whiteRailingMat = new THREE.MeshStandardMaterial({ color: 0xf3f4f6, roughness: 0.42 });
   const blackMetalMat = new THREE.MeshStandardMaterial({ color: 0x1b1f24, metalness: 0.78, roughness: 0.24 });
+  const roofTileMat = new THREE.MeshStandardMaterial({ color: 0x8f3f2f, roughness: 0.82 });
 
-  // ===================== BALCONY STRUCTURE (matches utomhus-1.webp) =====================
+  // ===================== TOP-FLOOR (VÅN 3) BALCONY STRUCTURE =====================
   const slab = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.16, 2.72), whiteRailingMat);
   slab.position.set(-0.68, -0.1, 2.15);
   slab.receiveShadow = true;
@@ -65,11 +66,19 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
     group.add(post);
   }
 
-  const upperSlab = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.16, 2.72), whiteRailingMat);
-  upperSlab.position.set(-0.68, CEILING_HEIGHT + 0.18, 2.15);
-  group.add(upperSlab);
+  // NO upper neighbor balcony! Instead: 1957 Swedish roof eaves overhang above Floor 3 (matches utomhus-1.webp!)
+  const eaves = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, APARTMENT_DEPTH + 0.8), whiteRailingMat);
+  eaves.position.set(-0.22, CEILING_HEIGHT + 0.18, APARTMENT_DEPTH / 2);
+  const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, APARTMENT_DEPTH + 0.8), roofTileMat);
+  roofTrim.position.set(-0.2, CEILING_HEIGHT + 0.34, APARTMENT_DEPTH / 2);
+  group.add(eaves, roofTrim);
 
-  // ===================== BUILDING LOWER FLOOR =====================
+  // Lower-floor neighbor balcony directly below us (Floor 2 at y = -3.2m) so looking down feels 3 floors high!
+  const lowerBalcony = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.95, 2.72), whiteRailingMat);
+  lowerBalcony.position.set(-0.68, -3.2 + 0.44, 2.15);
+  group.add(lowerBalcony);
+
+  // ===================== BUILDING LOWER 2 FLOORS (Vån 1 & 2, 6.4m tall yellow brick) =====================
   const lowerBuilding = new THREE.Mesh(
     new THREE.BoxGeometry(APARTMENT_WIDTH + 0.5, FLOOR_LEVEL_HEIGHT, APARTMENT_DEPTH + 0.5),
     brickMat
@@ -78,7 +87,7 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   lowerBuilding.receiveShadow = true;
   group.add(lowerBuilding);
 
-  // ===================== REAL GOOGLE STREET VIEW BACKDROPS (CORRECT UNIQUE DIRECTIONS) =====================
+  // ===================== REAL GOOGLE STREET VIEW BACKDROPS (UNIQUE DIRECTIONS, ELEVATED FOR FLOOR 3) =====================
   function addBackdrop(
     tex: THREE.Texture,
     w: number,
@@ -97,30 +106,30 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   }
 
   // West/SW ONLY: sister brick building (22A-E) + birch/pine hill
-  addBackdrop(textures.viewWest, 34, 21, -17.5, 3.8, 3.2, Math.PI / 2);
+  addBackdrop(textures.viewWest, 38, 24, -18.5, 2.2, 3.2, Math.PI / 2);
 
   // East/NE: red-tiled villas, Swedish flagpole, lush green hedges
-  addBackdrop(textures.viewEast, 32, 20, 27.5, 3.6, 3.2, -Math.PI / 2);
+  addBackdrop(textures.viewEast, 36, 22, 28.5, 2.0, 3.2, -Math.PI / 2);
 
   // North/NW: green trees, hedges, street & rooftops
-  addBackdrop(textures.viewNorth, 34, 21, 5.0, 3.8, -16.5, 0);
+  addBackdrop(textures.viewNorth, 38, 24, 5.0, 2.2, -17.5, 0);
 
-  // South (behind entrance wall, only seen in dollhouse orbit): lush trees only (NO duplicate 22A-E!)
-  addBackdrop(textures.viewNorth, 34, 21, 5.0, 3.8, 23.5, Math.PI);
+  // South: lush green trees (NO duplicate 22A-E!)
+  addBackdrop(textures.viewNorth, 38, 24, 5.0, 2.2, 25.5, Math.PI);
 
-  // ===================== GROUND & FOREGROUND COURTYARD =====================
+  // ===================== GROUND (6.4m below Floor 3!) =====================
   const groundY = -FLOOR_LEVEL_HEIGHT;
   const grassMat = new THREE.MeshStandardMaterial({ color: 0x5c7c47, roughness: 0.95 });
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(70, 48), grassMat);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(75, 48), grassMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(5, groundY, 3);
   ground.receiveShadow = true;
   group.add(ground);
 
   const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x3f5e30, roughness: 0.92 });
-  for (let i = 0; i < 5; i++) {
-    const hedge = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 2.8), hedgeMat);
-    hedge.position.set(-2.6, groundY + 0.65, -2.0 + i * 3.1);
+  for (let i = 0; i < 6; i++) {
+    const hedge = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.5, 2.8), hedgeMat);
+    hedge.position.set(-2.6, groundY + 0.75, -2.0 + i * 3.1);
     group.add(hedge);
   }
 
@@ -129,7 +138,7 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
     color: 0x8cc3f2,
     side: THREE.BackSide,
   });
-  const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(75, 24, 16), skyMat);
+  const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(80, 24, 16), skyMat);
   skyMesh.position.set(5, 0, 3);
   group.add(skyMesh);
 

@@ -648,7 +648,21 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   }
   rbox(0.28, 0.42, 0.78, 5.28, 0.21, 5.82, whiteMat, 0.012, true);
   rbox(0.04, 0.1, 0.75, 5.16, 1.65, 5.82, woodLightMat, 0.008);
-  box(0.02, 1.4, 0.48, 5.16, 1.32, 4.58, mirrorMat);
+  // Sleek framed hallway mirror cleanly mounted on solid upper-hall wall (removed floating mirror outside sauna!)
+  rbox(0.025, 1.44, 0.54, 5.275, 1.32, 2.24, glossyWhiteMat, 0.008);
+  box(0.015, 1.36, 0.46, 5.29, 1.32, 2.24, mirrorMat);
+  // Subtle Scandinavian white light switches next to doorways
+  for (const [sx, sy, sz, rotY] of [
+    [5.12, 1.08, 2.42, -Math.PI / 2],
+    [6.82, 1.08, 1.85, Math.PI],
+    [4.12, 1.08, 5.13, Math.PI],
+    [6.92, 1.08, 3.45, Math.PI / 2],
+  ]) {
+    const sw = new THREE.Mesh(new RoundedBoxGeometry(0.08, 0.08, 0.018, 2, 0.004), glossyWhiteMat);
+    sw.position.set(sx, sy, sz);
+    sw.rotation.y = rotY;
+    group.add(sw);
+  }
   addBulb(5.95, CEILING_HEIGHT - 0.08, 3.1, 0.06, 0xfff8eb);
   addBulb(5.72, CEILING_HEIGHT - 0.08, 5.1, 0.06, 0xfff8eb);
 

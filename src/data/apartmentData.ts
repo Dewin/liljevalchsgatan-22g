@@ -2,9 +2,9 @@ import { PhotoViewpoint, RoomDefinition } from '../types';
 
 export const APARTMENT_WIDTH = 10.05;
 export const APARTMENT_DEPTH = 6.45;
-export const CEILING_HEIGHT = 2.68; // 1950-tals takhöjd för luftigare rumskänsla
-export const WORLD_SCALE_XZ = 1.14; // Skalar upp planmåtten 14% för naturlig rymd i 3D
-export const FLOOR_LEVEL_HEIGHT = 3.2; // Våning 2 höjd över mark
+export const CEILING_HEIGHT = 2.68; // 1950-tals takhöjd
+export const WORLD_SCALE_XZ = 1.14; // +14% rymd
+export const FLOOR_LEVEL_HEIGHT = 6.4; // Våning 3 (översta våningen!) = 2 våningar (2 × 3.2m) ovan mark
 
 export const ROOMS: RoomDefinition[] = [
   {
@@ -18,6 +18,16 @@ export const ROOMS: RoomDefinition[] = [
     color: '#cbd5e1',
   },
   {
+    id: 'trapphus',
+    name: 'Trapphus 22G',
+    minX: 4.3,
+    maxX: 7.4,
+    minZ: 6.45,
+    maxZ: 10.8,
+    spawn: [5.68, 7.15],
+    color: '#d6d3d1',
+  },
+  {
     id: 'vardagsrum',
     name: 'Vardagsrum',
     minX: 0,
@@ -29,7 +39,7 @@ export const ROOMS: RoomDefinition[] = [
   },
   {
     id: 'balkong',
-    name: 'Balkong',
+    name: 'Balkong (Vån 3)',
     minX: -1.35,
     maxX: 0,
     minZ: 0.85,
@@ -164,16 +174,29 @@ export const PHOTO_VIEWPOINTS: PhotoViewpoint[] = [
   },
   {
     id: 'vp-utomhus',
-    room: 'Balkong',
+    room: 'Balkong (Vån 3)',
     title: 'Huset utifrån — Liljevalchsgatan 22G',
-    description: 'Brf Källunden (1957) i Mariekäll, Södertälje — tegelfasaden och balkongerna.',
+    description: 'Brf Källunden (1957) i Mariekäll, Södertälje — översta våningen (vån 3).',
     photoUrl: './photos/utomhus-1.webp',
     position: [-0.8, 1.3, 1.35],
     lookAt: [-2.5, 1.15, 1.35],
   },
 ];
 
-export function getRoomAt(localX: number, localZ: number): RoomDefinition {
+export function getRoomAt(localX: number, localZ: number, playerFootY = 0): RoomDefinition {
+  if (localZ > 6.45 && localX >= 4.2 && localX <= 7.5) {
+    const floorNum = playerFootY > -1.2 ? 3 : playerFootY > -4.4 ? 2 : 1;
+    return {
+      id: 'trapphus',
+      name: `Trapphus 22G (Vån ${floorNum})`,
+      minX: 4.3,
+      maxX: 7.4,
+      minZ: 6.45,
+      maxZ: 10.8,
+      spawn: [5.68, 7.15],
+      color: '#d6d3d1',
+    };
+  }
   for (const r of ROOMS) {
     if (localX >= r.minX && localX <= r.maxX && localZ >= r.minZ && localZ <= r.maxZ) {
       return r;

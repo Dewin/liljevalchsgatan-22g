@@ -39,12 +39,12 @@ export class HudController {
     ui.innerHTML = `
       <div class="welcome-overlay" id="welcome-overlay">
         <div class="welcome-card">
-          <span class="welcome-badge">Mariekäll, Södertälje • Brf Källunden</span>
+          <span class="welcome-badge">Mariekäll, Södertälje • Våning 3 • Brf Källunden</span>
           <h1>Liljevalchsgatan 22G</h1>
-          <p>En interaktiv 3D-rundvandring av er gamla lägenhet – byggd efter planlösningen, nyaste fotona och med den hemmabyggda infraröda bastun.</p>
+          <p>En interaktiv 3D-rundvandring av er gamla lägenhet på översta våningen – med infraröd bastu, trapphus i 3 våningar och fysik.</p>
           <div class="controls-grid">
-            <div><strong>Gå runt</strong>WASD / Piltangenter</div>
-            <div><strong>Titta runt</strong>Dra med musen</div>
+            <div><strong>Gå & Hoppa</strong>WASD + Space</div>
+            <div><strong>Titta runt (WoW-stil)</strong>Håll vänster eller höger musknapp</div>
             <div><strong>Dörrar & punkter</strong>Klicka eller tryck E</div>
             <div><strong>Snabbhopp</strong>Klicka på planritningen</div>
           </div>
@@ -194,7 +194,7 @@ export class HudController {
       const nx = (e.clientX - rect.left) / rect.width;
       const ny = (e.clientY - rect.top) / rect.height;
       const worldX = -1.6 + nx * (APARTMENT_WIDTH + 2.0);
-      const worldZ = -0.3 + ny * (APARTMENT_DEPTH + 0.6);
+      const worldZ = -0.3 + ny * (APARTMENT_DEPTH + 4.8);
 
       for (const r of ROOMS) {
         if (worldX >= r.minX && worldX <= r.maxX && worldZ >= r.minZ && worldZ <= r.maxZ) {
@@ -296,7 +296,7 @@ export class HudController {
     ctx.clearRect(0, 0, w, h);
 
     const sx = (x: number) => ((x + 1.6) / (APARTMENT_WIDTH + 2.0)) * w;
-    const sz = (z: number) => ((z + 0.3) / (APARTMENT_DEPTH + 0.6)) * h;
+    const sz = (z: number) => ((z + 0.3) / (APARTMENT_DEPTH + 4.8)) * h;
 
     for (const r of ROOMS) {
       const x1 = sx(r.minX);

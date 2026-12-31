@@ -12,6 +12,7 @@ import { buildExterior } from './scene/exterior';
 import { buildFurniture } from './scene/furniture';
 import { createLighting } from './scene/lighting';
 import { buildMarkers } from './scene/markers';
+import { buildStairwell } from './scene/stairwell';
 import { createApartmentTextures } from './scene/textures';
 import { AmbientAudio } from './systems/audio';
 import { ApartmentControls } from './systems/controls';
@@ -49,18 +50,27 @@ const textures = createApartmentTextures();
 const arch = buildArchitecture(textures);
 const exterior = buildExterior(textures);
 const furniture = buildFurniture(textures);
+const stairwell = buildStairwell();
 const markers = buildMarkers();
 
 worldRoot.add(arch.group);
 worldRoot.add(arch.ceilingGroup);
 worldRoot.add(exterior.group);
 worldRoot.add(furniture.group);
+worldRoot.add(stairwell.group);
 worldRoot.add(markers.group);
 
 const lighting = createLighting(scene, exterior, furniture);
 const audio = new AmbientAudio();
-const allColliders = [...arch.colliders, ...furniture.colliders];
-const controls = new ApartmentControls(camera, renderer.domElement, allColliders, arch.ceilingGroup, audio);
+const allColliders = [...arch.colliders, ...furniture.colliders, ...stairwell.colliders];
+const controls = new ApartmentControls(
+  camera,
+  renderer.domElement,
+  allColliders,
+  stairwell.surfaces,
+  arch.ceilingGroup,
+  audio
+);
 
 // ===================== AAA POST-PROCESSING PIPELINE (GTAO + Subtle Bloom + Output) =====================
 const composer = new EffectComposer(renderer);
@@ -210,7 +220,7 @@ function animate() {
   markers.update(elapsed);
   lighting.update(elapsed);
 
-  const room = getRoomAt(localPos.x, localPos.z);
+  const room = getRoomAt(localPos.x, localPos.z, localPos.footY);
   hud.setRoomName(room.name);
   hud.drawMinimap(localPos.x, localPos.z, controls.yaw);
 
