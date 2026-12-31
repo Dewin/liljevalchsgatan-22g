@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { APARTMENT_DEPTH, CEILING_HEIGHT, FLOOR_LEVEL_HEIGHT } from '../data/apartmentData';
 import { BoxCollider, PlatformSurface } from '../types';
+import { ApartmentTextures } from './textures';
 
 export interface StairwellResult {
   group: THREE.Group;
@@ -59,7 +60,7 @@ function createFloorSign(text: string): THREE.CanvasTexture {
  * Builds a realistic 3-story 1957 Swedish stairwell (Trapphus 22G) right outside the entrance door (z = 6.45 -> 10.65).
  * Floor 3 (y = 0) -> Half-landing (y = -1.6) -> Floor 2 (y = -3.2) -> Half-landing (y = -4.8) -> Ground Lobby (y = -6.4).
  */
-export function buildStairwell(): StairwellResult {
+export function buildStairwell(textures: ApartmentTextures): StairwellResult {
   const group = new THREE.Group();
   const colliders: BoxCollider[] = [];
   const surfaces: PlatformSurface[] = [];
@@ -76,11 +77,12 @@ export function buildStairwell(): StairwellResult {
   const botY = -FLOOR_LEVEL_HEIGHT; // -6.4
 
   const terrazzoMat = new THREE.MeshStandardMaterial({ map: createTerrazzoTexture(), roughness: 0.42, metalness: 0.06 });
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.88 });
-  const dadoMat = new THREE.MeshStandardMaterial({ color: 0xb7c2b8, roughness: 0.65 }); // classic 1950s pale green lower wall
-  const railMat = new THREE.MeshStandardMaterial({ color: 0x2a3138, metalness: 0.72, roughness: 0.3 });
-  const woodRailMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.48 });
-  const doorMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.55 });
+  // Authentic speckled ochre-yellow stairwell walls & burgundy-red entrance accent wall (matches trapphus-1.webp & trapphus-2.webp!)
+  const wallMat = new THREE.MeshStandardMaterial({ map: textures.stairwellOchre, roughness: 0.86 });
+  const redAccentMat = new THREE.MeshStandardMaterial({ map: textures.stairwellRed, roughness: 0.82 });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x3b424c, metalness: 0.78, roughness: 0.25 });
+  const woodRailMat = new THREE.MeshStandardMaterial({ color: 0x5c3d24, roughness: 0.45 });
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x7c5330, roughness: 0.52 });
   const glassMat = new THREE.MeshPhysicalMaterial({
     color: 0xe0f2fe,
     transparent: true,
@@ -135,10 +137,19 @@ export function buildStairwell(): StairwellResult {
   // Collider for the stairwell window so you can't jump out the back window
   colliders.push({ minX, maxX, minZ: zEnd, maxZ: zEnd + 0.16, minY: botY, maxY: topY, active: true });
 
-  // Front shaft wall below Floor 3 (z = 6.45..6.65, y = botY -> 0) + flanking Floor 3 entrance door
-  addWall(minX, zStart - 0.2, maxX, zStart, botY, -0.02);
-  addWall(minX, zStart - 0.2, 5.22, zStart, -0.02, topY);
-  addWall(6.12, zStart - 0.2, maxX, zStart, -0.02, topY);
+  // Front shaft wall below Floor 3 + burgundy-red accent wall around apartment doors (matches trapphus-2.webp!)
+  addWall(minX, zStart - 0.2, maxX, zStart, botY, -0.02, redAccentMat);
+  addWall(minX, zStart - 0.2, 5.22, zStart, -0.02, topY, redAccentMat);
+  addWall(6.12, zStart - 0.2, maxX, zStart, -0.02, topY, redAccentMat);
+
+  // Classic Swedish cylindrical garbage chute (sopnedkast) bump-out on the back-left corner (matches trapphus-1.webp!)
+  const chute = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, topY - botY, 18), wallMat);
+  chute.position.set(minX + 0.28, (topY + botY) / 2, zEnd - 0.18);
+  group.add(chute);
+  const chuteHatch = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 16), railMat);
+  chuteHatch.rotation.z = Math.PI / 2;
+  chuteHatch.position.set(minX + 0.55, -1.6 + 1.05, zEnd - 0.18);
+  group.add(chuteHatch);
 
   // Stairwell ceiling above Floor 3
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(maxX - minX + 0.4, zEnd - zStart + 0.4), wallMat);
@@ -235,12 +246,6 @@ export function buildStairwell(): StairwellResult {
     [-6.4, 'ENTRÉ • 22G'],
   ];
   for (const [fy, label] of floors) {
-    // Classic 1950s pale green lower wall accent strip
-    const dado = new THREE.Mesh(new THREE.PlaneGeometry(zEnd - zStart, 1.15), dadoMat);
-    dado.position.set(minX + 0.01, fy + 0.58, (zStart + zEnd) / 2);
-    dado.rotation.y = Math.PI / 2;
-    group.add(dado);
-
     // Floor sign plaque
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(0.55, 0.28),
@@ -250,9 +255,16 @@ export function buildStairwell(): StairwellResult {
     sign.rotation.y = -Math.PI / 2;
     group.add(sign);
 
-    // Warm stairwell ceiling lamp on each floor
-    const lamp = new THREE.PointLight(0xfff1d6, 1.2, 7.5, 1.6);
-    lamp.position.set(midX, fy + 2.35, zLandingEnd + 0.2);
+    // Iconic diamond-shaped warm glass lamp right above the apartment door (matches trapphus-2.webp!)
+    const lampShade = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.11, 0),
+      new THREE.MeshStandardMaterial({ color: 0xfff5e0, emissive: 0xffd599, emissiveIntensity: 1.5 })
+    );
+    lampShade.position.set(5.68, fy + 2.34, zStart + 0.09);
+    group.add(lampShade);
+
+    const lamp = new THREE.PointLight(0xffe8c2, 1.35, 7.5, 1.6);
+    lamp.position.set(midX, fy + 2.32, zLandingEnd + 0.1);
     group.add(lamp);
 
     // Neighbor apartment doors on Floor 2 & Floor 1

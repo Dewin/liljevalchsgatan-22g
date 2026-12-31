@@ -626,8 +626,13 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addPleatedCurtain(9.96, 5.42, 0.36, 2.48, 'z');
 
   // =========================================================================
-  // 5. BASTU (1x1m INFRARÖD BASTU — NO STONE STOVE)
+  // 5. BASTU (1x1m INFRARÖD BASTU — EXACT MATCH TO bastu-1.webp!)
   // =========================================================================
+  // Wooden outer cabin frame + top header with 2 built-in warm downlight spotlights!
+  rbox(0.98, 0.14, 0.12, 4.54, 2.18, 5.2, saunaBenchMat, 0.01);
+  addBulb(4.32, 2.1, 5.22, 0.035, 0xffe7b8);
+  addBulb(4.78, 2.1, 5.22, 0.035, 0xffe7b8);
+  // Slatted wooden bench + heater guards
   rbox(0.92, 0.06, 0.44, 4.54, 0.46, 6.18, saunaBenchMat, 0.012, true);
   box(0.92, 0.42, 0.04, 4.54, 0.22, 5.98, saunaBenchMat);
   rbox(0.72, 0.78, 0.03, 4.54, 1.15, 6.41, irPanels, 0.008);
@@ -640,17 +645,21 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   box(0.025, 0.04, 0.06, 4.985, 1.48, 5.52, new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
 
   // =========================================================================
-  // 6. HALL
+  // 6. HALL (EXACT MATCH TO hall-1.webp & hall-2.webp!)
   // =========================================================================
+  // Floor-to-ceiling MIRROR sliding wardrobe doors along right wall!
   rbox(0.55, CEILING_HEIGHT - 0.08, 1.82, 6.51, (CEILING_HEIGHT - 0.08) / 2, 5.48, whiteMat, 0.01, true);
-  for (const hz of [4.88, 5.48, 6.08]) {
-    box(0.02, 0.16, 0.02, 6.22, 1.12, hz, chromeMat);
-  }
-  rbox(0.28, 0.42, 0.78, 5.28, 0.21, 5.82, whiteMat, 0.012, true);
-  rbox(0.04, 0.1, 0.75, 5.16, 1.65, 5.82, woodLightMat, 0.008);
-  // Sleek framed hallway mirror cleanly mounted on solid upper-hall wall (removed floating mirror outside sauna!)
-  rbox(0.025, 1.44, 0.54, 5.275, 1.32, 2.24, glossyWhiteMat, 0.008);
-  box(0.015, 1.36, 0.46, 5.29, 1.32, 2.24, mirrorMat);
+  box(0.02, CEILING_HEIGHT - 0.14, 0.88, 6.23, (CEILING_HEIGHT - 0.08) / 2, 5.02, mirrorMat);
+  box(0.02, CEILING_HEIGHT - 0.14, 0.88, 6.23, (CEILING_HEIGHT - 0.08) / 2, 5.94, mirrorMat);
+  box(0.03, CEILING_HEIGHT - 0.1, 0.03, 6.22, (CEILING_HEIGHT - 0.08) / 2, 5.48, whiteMat);
+
+  // Black metal wall-mounted coat rack + small white radiator right inside entrance (hall-1.webp!)
+  rbox(0.24, 0.03, 0.72, 5.26, 1.72, 5.82, blackMetalMat, 0.006);
+  box(0.025, 0.28, 0.025, 5.16, 1.6, 5.52, blackMetalMat);
+  box(0.025, 0.28, 0.025, 5.16, 1.6, 6.12, blackMetalMat);
+  // Small hallway radiator below coat rack
+  rbox(0.08, 0.52, 0.42, 5.19, 0.42, 5.95, whiteMat, 0.01);
+
   // Subtle Scandinavian white light switches next to doorways
   for (const [sx, sy, sz, rotY] of [
     [5.12, 1.08, 2.42, -Math.PI / 2],
@@ -663,47 +672,97 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     sw.rotation.y = rotY;
     group.add(sw);
   }
-  addBulb(5.95, CEILING_HEIGHT - 0.08, 3.1, 0.06, 0xfff8eb);
-  addBulb(5.72, CEILING_HEIGHT - 0.08, 5.1, 0.06, 0xfff8eb);
+  addBulb(5.95, CEILING_HEIGHT - 0.08, 3.1, 0.055, 0xfff4d6);
+  addBulb(5.72, CEILING_HEIGHT - 0.08, 5.1, 0.055, 0xfff4d6);
 
   // =========================================================================
-  // 7. BADRUM
+  // 7. BADRUM (EXACT MATCH TO badrum-1.webp!)
   // =========================================================================
+  // Curved glass shower enclosure on the left
   const showerGlassMat = new THREE.MeshPhysicalMaterial({
     color: 0xe0f2fe,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.24,
     roughness: 0.04,
     metalness: 0.12,
+    side: THREE.DoubleSide,
   });
-  box(0.025, 2.05, 0.84, 6.12, 1.025, 0.48, showerGlassMat);
+  const showerCurve = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.84, 0.84, 2.02, 24, 1, true, 0, Math.PI / 2),
+    showerGlassMat
+  );
+  showerCurve.position.set(5.28, 1.01, 0.08);
+  group.add(showerCurve);
+  // Chrome shower pipe & head + exposed ceiling pipes
   box(0.028, 1.38, 0.028, 5.32, 1.5, 0.46, chromeMat);
   const showerHead = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 24), chromeMat);
   showerHead.position.set(5.52, 2.16, 0.46);
-  group.add(showerHead);
+  const ceilPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.55, 10), chromeMat);
+  ceilPipe.rotation.z = Math.PI / 2;
+  ceilPipe.position.set(6.05, CEILING_HEIGHT - 0.18, 0.08);
+  group.add(showerHead, ceilPipe);
 
-  rbox(0.42, 0.65, 0.68, 6.62, 0.52, 0.78, glossyWhiteMat, 0.015, true);
-  box(0.04, 0.84, 0.64, 6.81, 1.48, 0.78, mirrorMat);
-  rbox(0.56, 0.42, 0.36, 6.52, 0.21, 1.48, glossyWhiteMat, 0.06, true);
-  rbox(0.18, 0.46, 0.36, 6.72, 0.62, 1.48, glossyWhiteMat, 0.04);
-  addBulb(6.05, CEILING_HEIGHT - 0.08, 0.95, 0.06, 0xf0f9ff);
+  // White 2-drawer vanity + matte black faucet + backlit LED mirror + dark grey towels!
+  rbox(0.42, 0.62, 0.68, 6.62, 0.56, 0.84, glossyWhiteMat, 0.015, true);
+  box(0.025, 0.16, 0.025, 6.72, 0.94, 0.84, blackMetalMat); // black faucet
+  box(0.09, 0.025, 0.025, 6.68, 1.0, 0.84, blackMetalMat);
+  // Backlit LED mirror + top cylindrical lamp bar
+  box(0.03, 0.84, 0.66, 6.81, 1.52, 0.84, mirrorMat);
+  addBulb(6.77, 2.0, 0.84, 0.05, 0xffffff);
+  // Dark grey hanging towels next to mirror
+  rbox(0.06, 0.48, 0.24, 6.78, 1.48, 0.34, darkGreyFabricMat, 0.02);
+  // Cream woven bathmat on beige tile floor
+  rbox(0.55, 0.018, 0.85, 6.08, 0.014, 1.38, lightGreyFabricMat, 0.008);
+  // WC (bottom-right)
+  rbox(0.56, 0.42, 0.36, 6.52, 0.21, 1.52, glossyWhiteMat, 0.06, true);
+  rbox(0.18, 0.46, 0.36, 6.72, 0.62, 1.52, glossyWhiteMat, 0.04);
 
   // =========================================================================
-  // 8. BALKONG
+  // 8. BALKONG (EXACT MATCH TO balkong-1.webp: Glass table, grey wicker chairs, Weber kettle grill, hanging dark planters!)
   // =========================================================================
-  const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.03, 28), woodLightMat);
-  tableTop.position.set(-0.7, 0.72, 1.42);
-  tableTop.castShadow = true;
-  const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.18, 0.7, 16), blackMetalMat);
-  tableLeg.position.set(-0.7, 0.36, 1.42);
-  group.add(tableTop, tableLeg);
-  colliders.push({ minX: -1.0, maxX: -0.4, minZ: 1.12, maxZ: 1.72, active: true });
+  const glassTableMat = new THREE.MeshPhysicalMaterial({
+    color: 0xdbeafe,
+    transparent: true,
+    opacity: 0.42,
+    roughness: 0.08,
+    metalness: 0.1,
+  });
+  const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.025, 28), glassTableMat);
+  tableTop.position.set(-0.68, 0.72, 1.65);
+  const tableRim = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.015, 8, 28), chromeMat);
+  tableRim.rotation.x = Math.PI / 2;
+  tableRim.position.set(-0.68, 0.72, 1.65);
+  const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.18, 0.7, 16), chromeMat);
+  tableLeg.position.set(-0.68, 0.36, 1.65);
+  group.add(tableTop, tableRim, tableLeg);
+  colliders.push({ minX: -1.02, maxX: -0.35, minZ: 1.3, maxZ: 2.0, active: true });
 
-  rbox(0.38, 0.04, 0.38, -0.7, 0.45, 1.98, woodLightMat, 0.01);
-  rbox(0.38, 0.42, 0.04, -0.7, 0.66, 2.16, woodLightMat, 0.01);
-  rbox(0.18, 0.16, 0.65, -1.2, 0.95, 2.15, whiteMat, 0.012);
-  addPlant(-1.2, 1.0, 2.0, 0.5);
-  addPlant(-1.2, 1.0, 2.3, 0.48);
+  // Grey wicker café chairs
+  rbox(0.42, 0.05, 0.42, -0.68, 0.45, 2.25, greyFabricMat, 0.02);
+  rbox(0.42, 0.42, 0.05, -0.68, 0.66, 2.44, greyFabricMat, 0.02);
+  rbox(0.42, 0.05, 0.42, -0.68, 0.45, 1.12, greyFabricMat, 0.02);
+
+  // Iconic Black Weber Kettle Charcoal Grill in the corner!
+  const grillBowl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 14), screenMat);
+  grillBowl.position.set(-0.98, 0.74, 1.05);
+  const grillHandle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.03), chromeMat);
+  grillHandle.position.set(-0.98, 1.01, 1.05);
+  for (const [gx, gz] of [
+    [-0.14, -0.1],
+    [0.14, -0.1],
+    [0, 0.14],
+  ]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.64, 8), chromeMat);
+    leg.position.set(-0.98 + gx, 0.32, 1.05 + gz);
+    group.add(leg);
+  }
+  group.add(grillBowl, grillHandle);
+
+  // 2 Dark Charcoal-Grey Planter Boxes hanging on the black railing (matches balkong-1.webp!)
+  rbox(0.2, 0.2, 0.68, -1.24, 1.04, 1.55, blackMetalMat, 0.03);
+  rbox(0.2, 0.2, 0.68, -1.24, 1.04, 2.65, blackMetalMat, 0.03);
+  addPlant(-1.24, 1.12, 1.55, 0.52);
+  addPlant(-1.24, 1.12, 2.65, 0.52);
 
   return {
     group,

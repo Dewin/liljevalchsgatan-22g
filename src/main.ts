@@ -50,7 +50,7 @@ const textures = createApartmentTextures();
 const arch = buildArchitecture(textures);
 const exterior = buildExterior(textures);
 const furniture = buildFurniture(textures);
-const stairwell = buildStairwell();
+const stairwell = buildStairwell(textures);
 const markers = buildMarkers();
 
 worldRoot.add(arch.group);

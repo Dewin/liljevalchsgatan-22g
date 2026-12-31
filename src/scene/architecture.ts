@@ -66,7 +66,7 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   });
   const doorWoodMat = new THREE.MeshStandardMaterial({ color: 0xfbfcfd, roughness: 0.38 });
   const entranceDoorMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.52 });
-  const handleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.18 });
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0x181b20, metalness: 0.55, roughness: 0.3 }); // matte black handles from hall-2.webp!
 
   function addBox(
     x1: number,
@@ -390,18 +390,38 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       metalness: 0.05,
     })
   );
+  // Hall dark slate floor + black square entrance tile zone with chrome transition strip (matches hall-1.webp & hall-2.webp!)
   addFloor(
     4.0,
     1.9,
     6.9,
-    6.45,
+    5.25,
     new THREE.MeshStandardMaterial({
       map: textures.hallFloor,
       normalMap: textures.hallFloorNormal,
-      normalScale: new THREE.Vector2(0.5, 0.5),
+      normalScale: new THREE.Vector2(0.65, 0.65),
       roughness: 0.45,
     })
   );
+  addFloor(
+    5.08,
+    5.25,
+    6.9,
+    6.45,
+    new THREE.MeshStandardMaterial({
+      map: textures.entranceBlackTile,
+      roughness: 0.38,
+      metalness: 0.08,
+    }),
+    0.004
+  );
+  // Chrome transition strip between dark slate hall and black entrance tiles
+  const transStrip = new THREE.Mesh(
+    new THREE.BoxGeometry(1.75, 0.008, 0.03),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.15 })
+  );
+  transStrip.position.set(5.96, 0.006, 5.25);
+  group.add(transStrip);
   addFloor(
     6.9,
     0,
@@ -416,16 +436,15 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       metalness: 0.08,
     })
   );
+  // Badrum real warm beige-tan square floor tiles (matches badrum-1.webp!)
   addFloor(
     5.2,
     0,
     6.9,
     1.9,
     new THREE.MeshStandardMaterial({
-      map: textures.kitchenFloor,
-      normalMap: textures.kitchenFloorNormal,
-      normalScale: new THREE.Vector2(0.65, 0.65),
-      roughness: 0.35,
+      map: textures.bathroomFloorBeige,
+      roughness: 0.42,
     }),
     0.005
   );
@@ -568,6 +587,32 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   saunaRight.position.set(5.01, 1.1, 5.84);
   saunaRight.rotation.y = -Math.PI / 2;
   group.add(saunaRight);
+
+  // Hallway leaf wallpaper overlays + Warm LED Ceiling Cove Strip (matches hall-1.webp & hall-2.webp!)
+  const hallWpMat = new THREE.MeshStandardMaterial({ map: textures.hallWallpaper, roughness: 0.84 });
+  const hallWpSaunaSide = new THREE.Mesh(new THREE.PlaneGeometry(1.22, H), hallWpMat);
+  hallWpSaunaSide.position.set(5.145, H / 2, 5.82);
+  hallWpSaunaSide.rotation.y = Math.PI / 2;
+  group.add(hallWpSaunaSide);
+
+  const hallWpUpperLeft = new THREE.Mesh(new THREE.PlaneGeometry(0.65, H), hallWpMat);
+  hallWpUpperLeft.position.set(5.265, H / 2, 2.22);
+  hallWpUpperLeft.rotation.y = Math.PI / 2;
+  group.add(hallWpUpperLeft);
+
+  const hallWpBadrum = new THREE.Mesh(new THREE.PlaneGeometry(1.68, H), hallWpMat);
+  hallWpBadrum.position.set(6.05, H / 2, 1.965);
+  group.add(hallWpBadrum);
+
+  // Iconic warm LED ceiling cove strip running around the hall ceiling perimeter!
+  const coveLedMat = new THREE.MeshBasicMaterial({ color: 0xffe4b5 });
+  const coveN = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.03, 0.03), coveLedMat);
+  coveN.position.set(6.05, H - 0.03, 1.98);
+  const coveW = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 4.3), coveLedMat);
+  coveW.position.set(5.22, H - 0.03, 4.15);
+  const coveE = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 4.3), coveLedMat);
+  coveE.position.set(6.82, H - 0.03, 4.15);
+  group.add(coveN, coveW, coveE);
 
   // Bathroom white tile overlays
   const bathLeft = new THREE.Mesh(new THREE.PlaneGeometry(1.82, H), bathWallMat);

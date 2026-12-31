@@ -42,6 +42,7 @@ export interface ApartmentTextures {
   livingFloorRough: THREE.Texture;
   hallFloor: THREE.Texture;
   hallFloorNormal: THREE.Texture;
+  hallWallpaper: THREE.Texture;
   kitchenFloor: THREE.Texture;
   kitchenFloorNormal: THREE.Texture;
   kitchenFloorRough: THREE.Texture;
@@ -61,9 +62,14 @@ export interface ApartmentTextures {
   viewWest: THREE.Texture;
   viewEast: THREE.Texture;
   viewNorth: THREE.Texture;
+  stairwellOchre: THREE.Texture;
+  stairwellRed: THREE.Texture;
   bathroomWallTile: THREE.Texture;
+  bathroomFloorBeige: THREE.Texture;
+  entranceBlackTile: THREE.Texture;
   saunaWood: THREE.Texture;
   balconyWood: THREE.Texture;
+  balconyCorrugated: THREE.Texture;
   marble: THREE.Texture;
   curtainPattern: THREE.Texture;
   plasterBump: THREE.Texture;
@@ -71,28 +77,30 @@ export interface ApartmentTextures {
 }
 
 export function createApartmentTextures(): ApartmentTextures {
-  // High-res 1024x1024 Bathroom Glossy White Subway/Large Tile
+  // Real Bathroom White Square Tiles WITH Warm Ochre-Beige Horizontal Accent Stripe (matches badrum-1.webp!)
   const bathroomWallTile = createCanvasTexture(
     1024,
     1024,
     (ctx, w, h) => {
       ctx.fillStyle = '#f8fafc';
       ctx.fillRect(0, 0, w, h);
-      const rows = 4;
-      const cols = 2;
+      const rows = 10;
+      const cols = 10;
       const rh = h / rows;
       const cw = w / cols;
       for (let r = 0; r < rows; r++) {
+        const isStripe = r === 3; // Horizontal warm amber/ochre accent stripe at eye level!
         for (let c = 0; c < cols; c++) {
-          const grad = ctx.createLinearGradient(c * cw, r * rh, (c + 1) * cw, (r + 1) * rh);
-          grad.addColorStop(0, '#ffffff');
-          grad.addColorStop(1, '#f1f5f9');
-          ctx.fillStyle = grad;
-          ctx.fillRect(c * cw + 4, r * rh + 4, cw - 8, rh - 8);
+          if (isStripe) {
+            ctx.fillStyle = (c + r) % 2 === 0 ? '#b78a4e' : '#a87d44';
+          } else {
+            ctx.fillStyle = (c + r) % 2 === 0 ? '#ffffff' : '#f4f6f8';
+          }
+          ctx.fillRect(c * cw + 3, r * rh + 3, cw - 6, rh - 6);
         }
       }
       ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 4;
       for (let r = 0; r <= rows; r++) {
         ctx.beginPath();
         ctx.moveTo(0, r * rh);
@@ -106,11 +114,53 @@ export function createApartmentTextures(): ApartmentTextures {
         ctx.stroke();
       }
     },
-    3.5,
+    1.5,
+    1
+  );
+
+  // Real Bathroom Warm Beige-Tan Small Square Floor Tiles (matches badrum-1.webp!)
+  const bathroomFloorBeige = createCanvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#9c8669';
+      ctx.fillRect(0, 0, w, h);
+      const n = 8;
+      const s = w / n;
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const v = ((r * 7 + c * 13) % 14) - 7;
+          ctx.fillStyle = `rgb(${182 + v}, ${156 + v}, ${118 + v})`;
+          ctx.fillRect(c * s + 3, r * s + 3, s - 6, s - 6);
+        }
+      }
+    },
+    2.5,
     2.5
   );
 
-  // High-res 1024x1024 Aspen Sauna Wood Paneling
+  // Real Entrance Black Square Floor Tiles with crisp light-grey grout (matches hall-1.webp & hall-2.webp!)
+  const entranceBlackTile = createCanvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#7b8088';
+      ctx.fillRect(0, 0, w, h);
+      const n = 4;
+      const s = w / n;
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const shade = 38 + ((r * 5 + c * 3) % 8);
+          ctx.fillStyle = `rgb(${shade}, ${shade + 2}, ${shade + 5})`;
+          ctx.fillRect(c * s + 3, r * s + 3, s - 6, s - 6);
+        }
+      }
+    },
+    2,
+    2
+  );
+
+  // Aspen Sauna Wood Paneling
   const saunaWood = createCanvasTexture(
     1024,
     1024,
@@ -123,7 +173,6 @@ export function createApartmentTextures(): ApartmentTextures {
         const shade = 208 + ((i * 17) % 24);
         ctx.fillStyle = `rgb(${shade}, ${Math.floor(shade * 0.77)}, ${Math.floor(shade * 0.51)})`;
         ctx.fillRect(0, i * ph + 3, w, ph - 6);
-        // Fine wood grain
         for (let g = 0; g < 16; g++) {
           ctx.strokeStyle = `rgba(115, 70, 28, ${0.06 + (g % 3) * 0.03})`;
           ctx.lineWidth = 1.5;
@@ -141,34 +190,57 @@ export function createApartmentTextures(): ApartmentTextures {
     2
   );
 
-  // High-res 1024x1024 Balcony Wood Decking
+  // Real Balcony Dark Weathered Interlocking Square Wood Deck Tiles (matches balkong-1.webp!)
   const balconyWood = createCanvasTexture(
     1024,
     1024,
     (ctx, w, h) => {
-      ctx.fillStyle = '#3f3023';
+      ctx.fillStyle = '#241b15';
       ctx.fillRect(0, 0, w, h);
-      const slats = 8;
-      const sw = w / slats;
-      for (let i = 0; i < slats; i++) {
-        ctx.fillStyle = i % 2 === 0 ? '#967251' : '#8a6747';
-        ctx.fillRect(i * sw + 5, 0, sw - 10, h);
-        ctx.strokeStyle = 'rgba(55, 36, 18, 0.14)';
-        ctx.lineWidth = 2;
-        for (let g = 0; g < 8; g++) {
-          const gx = i * sw + 12 + g * ((sw - 24) / 8);
-          ctx.beginPath();
-          ctx.moveTo(gx, 0);
-          ctx.lineTo(gx + Math.sin(g) * 3, h);
-          ctx.stroke();
+      const tiles = 4;
+      const ts = w / tiles;
+      for (let r = 0; r < tiles; r++) {
+        for (let c = 0; c < tiles; c++) {
+          const horiz = (r + c) % 2 === 0;
+          const slats = 6;
+          for (let s = 0; s < slats; s++) {
+            const shade = 78 + ((r * 13 + c * 7 + s * 11) % 26);
+            ctx.fillStyle = `rgb(${shade + 12}, ${shade - 4}, ${shade - 16})`;
+            if (horiz) {
+              ctx.fillRect(c * ts + 4, r * ts + s * (ts / slats) + 3, ts - 8, ts / slats - 6);
+            } else {
+              ctx.fillRect(c * ts + s * (ts / slats) + 3, r * ts + 4, ts / slats - 6, ts - 8);
+            }
+          }
         }
       }
     },
-    2,
-    3.5
+    1.5,
+    3
   );
 
-  // High-res 1024x1024 Carrara Marble (countertops, splashback, coffee table)
+  // Real Balcony Off-White/Cream Corrugated Ribbed Railing Panels (matches balkong-1.webp!)
+  const balconyCorrugated = createCanvasTexture(
+    512,
+    256,
+    (ctx, w, h) => {
+      const ribs = 16;
+      const rw = w / ribs;
+      for (let i = 0; i < ribs; i++) {
+        const g = ctx.createLinearGradient(i * rw, 0, (i + 1) * rw, 0);
+        g.addColorStop(0, '#c8beae');
+        g.addColorStop(0.35, '#ebe5d8');
+        g.addColorStop(0.7, '#d9d0c0');
+        g.addColorStop(1, '#c8beae');
+        ctx.fillStyle = g;
+        ctx.fillRect(i * rw, 0, rw, h);
+      }
+    },
+    3,
+    1
+  );
+
+  // Carrara Marble
   const marble = createCanvasTexture(
     1024,
     1024,
@@ -181,14 +253,7 @@ export function createApartmentTextures(): ApartmentTextures {
         ctx.beginPath();
         const startX = (i * 97) % w;
         ctx.moveTo(startX, 0);
-        ctx.bezierCurveTo(
-          (startX + 240) % w,
-          h * 0.32,
-          (startX - 180 + w) % w,
-          h * 0.68,
-          (startX + 120) % w,
-          h
-        );
+        ctx.bezierCurveTo((startX + 240) % w, h * 0.32, (startX - 180 + w) % w, h * 0.68, (startX + 120) % w, h);
         ctx.stroke();
       }
     },
@@ -196,14 +261,12 @@ export function createApartmentTextures(): ApartmentTextures {
     1
   );
 
-  // High-res 512x1024 Scandinavian Leaf/Branch Patterned Curtains
   const curtainPattern = createCanvasTexture(
     512,
     1024,
     (ctx, w, h) => {
       ctx.fillStyle = '#eef2f5';
       ctx.fillRect(0, 0, w, h);
-      // Soft vertical curtain fold shading
       for (let x = 0; x < w; x += 64) {
         const g = ctx.createLinearGradient(x, 0, x + 64, 0);
         g.addColorStop(0, 'rgba(100,116,139,0.16)');
@@ -225,7 +288,6 @@ export function createApartmentTextures(): ApartmentTextures {
     2
   );
 
-  // Fine wall plaster bump map (adds tactile realism to painted walls!)
   const plasterBump = createCanvasTexture(
     512,
     512,
@@ -246,7 +308,6 @@ export function createApartmentTextures(): ApartmentTextures {
     true
   );
 
-  // Woven linen/sofa fabric bump map
   const fabricBump = createCanvasTexture(
     256,
     256,
@@ -269,8 +330,10 @@ export function createApartmentTextures(): ApartmentTextures {
     livingFloor: loadTex('./textures/living-floor.webp', 3.5, 2.5),
     livingFloorNormal: loadTex('./textures/living-floor-normal.webp', 3.5, 2.5, true),
     livingFloorRough: loadTex('./textures/living-floor-rough.webp', 3.5, 2.5, true),
-    hallFloor: loadTex('./textures/living-floor.webp', 2, 3),
-    hallFloorNormal: loadTex('./textures/living-floor-normal.webp', 2, 3, true),
+    // Hall uses the dark charcoal slate floor matching hall-2.webp!
+    hallFloor: loadTex('./textures/kitchen-floor.webp', 2, 3),
+    hallFloorNormal: loadTex('./textures/kitchen-floor-normal.webp', 2, 3, true),
+    hallWallpaper: loadTex('./textures/hall-wallpaper.webp', 3, 1.5),
     kitchenFloor: loadTex('./textures/kitchen-floor.webp', 2.5, 2.5),
     kitchenFloorNormal: loadTex('./textures/kitchen-floor-normal.webp', 2.5, 2.5, true),
     kitchenFloorRough: loadTex('./textures/kitchen-floor-rough.webp', 2.5, 2.5, true),
@@ -290,9 +353,14 @@ export function createApartmentTextures(): ApartmentTextures {
     viewWest: loadTex('./textures/view-west.webp'),
     viewEast: loadTex('./textures/view-east.webp'),
     viewNorth: loadTex('./textures/view-north.webp'),
+    stairwellOchre: loadTex('./textures/stairwell-ochre.webp', 3, 2),
+    stairwellRed: loadTex('./textures/stairwell-red.webp', 2, 2),
     bathroomWallTile,
+    bathroomFloorBeige,
+    entranceBlackTile,
     saunaWood,
     balconyWood,
+    balconyCorrugated,
     marble,
     curtainPattern,
     plasterBump,

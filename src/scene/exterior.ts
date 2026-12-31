@@ -20,7 +20,10 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
     roughness: 0.88,
     color: 0xf2ead6,
   });
-  const whiteRailingMat = new THREE.MeshStandardMaterial({ color: 0xf3f4f6, roughness: 0.42 });
+  const whiteRailingMat = new THREE.MeshStandardMaterial({
+    map: textures.balconyCorrugated,
+    roughness: 0.48,
+  });
   const blackMetalMat = new THREE.MeshStandardMaterial({ color: 0x1b1f24, metalness: 0.78, roughness: 0.24 });
   const roofTileMat = new THREE.MeshStandardMaterial({ color: 0x8f3f2f, roughness: 0.82 });
 
