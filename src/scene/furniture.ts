@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { CEILING_HEIGHT } from '../data/apartmentData';
 import { BoxCollider } from '../types';
+import { placeModel } from './modelLoader';
 import { ApartmentTextures } from './textures';
 
 export interface FurnitureResult {
@@ -22,48 +23,63 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   const candleFlames: THREE.Mesh[] = [];
   const lampBulbs: THREE.MeshStandardMaterial[] = [];
 
-  // ===================== RICH PBR MATERIALS =====================
+  // ===================== REAL POLY HAVEN PHOTOSCANNED PBR MATERIALS =====================
   const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf7f8fa, roughness: 0.34, metalness: 0.02 });
   const glossyWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.09, metalness: 0.08 });
   const greyFabricMat = new THREE.MeshStandardMaterial({
-    map: textures.sofaMelange,
+    map: textures.pbrLinen.map,
+    normalMap: textures.pbrLinen.normalMap,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    roughnessMap: textures.pbrLinen.roughnessMap,
+    color: 0xa2aab3,
     roughness: 0.92,
-    bumpMap: textures.fabricBump,
-    bumpScale: 0.014,
   });
   const quiltedBedMat = new THREE.MeshStandardMaterial({
-    map: textures.quiltedBedspread,
+    map: textures.pbrLinen.map,
+    normalMap: textures.pbrLinen.normalMap,
+    normalScale: new THREE.Vector2(0.9, 0.9),
+    roughnessMap: textures.pbrLinen.roughnessMap,
+    color: 0x9aa3ad,
     roughness: 0.88,
-    bumpMap: textures.fabricBump,
-    bumpScale: 0.012,
   });
   const checkeredBedMat = new THREE.MeshStandardMaterial({
-    map: textures.checkeredDuvet,
+    map: textures.pbrLinen.map,
+    normalMap: textures.pbrLinen.normalMap,
+    normalScale: new THREE.Vector2(0.65, 0.65),
+    roughnessMap: textures.pbrLinen.roughnessMap,
+    color: 0xe6e8eb,
     roughness: 0.9,
-    bumpMap: textures.fabricBump,
-    bumpScale: 0.01,
   });
   const lightGreyFabricMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrLinen.map,
+    normalMap: textures.pbrLinen.normalMap,
+    roughnessMap: textures.pbrLinen.roughnessMap,
     color: 0xd0d5dc,
     roughness: 0.9,
-    bumpMap: textures.fabricBump,
-    bumpScale: 0.01,
   });
   const darkGreyFabricMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrLinen.map,
+    normalMap: textures.pbrLinen.normalMap,
+    roughnessMap: textures.pbrLinen.roughnessMap,
     color: 0x3b4048,
     roughness: 0.88,
-    bumpMap: textures.fabricBump,
-    bumpScale: 0.012,
   });
   const pinkPillowMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrLinen.map,
+    normalMap: textures.pbrLinen.normalMap,
+    roughnessMap: textures.pbrLinen.roughnessMap,
     color: 0xe6c3cf,
     roughness: 0.94,
-    bumpMap: textures.fabricBump,
-    bumpScale: 0.014,
   });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeef3f8, metalness: 0.96, roughness: 0.09 });
   const blackMetalMat = new THREE.MeshStandardMaterial({ color: 0x16191d, roughness: 0.28, metalness: 0.65 });
-  const darkWoodDeskMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.42, metalness: 0.08 });
+  const darkWoodDeskMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrOak.map,
+    normalMap: textures.pbrOak.normalMap,
+    roughnessMap: textures.pbrOak.roughnessMap,
+    color: 0x2c3036,
+    roughness: 0.42,
+  });
   const screenMat = new THREE.MeshStandardMaterial({ color: 0x090b0f, roughness: 0.05, metalness: 0.72 });
   const monitorGlowMat = new THREE.MeshStandardMaterial({
     color: 0x111827,
@@ -72,19 +88,42 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     roughness: 0.06,
     metalness: 0.5,
   });
-  const marbleMat = new THREE.MeshStandardMaterial({ map: textures.marble, roughness: 0.16, metalness: 0.06 });
+  const marbleMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrMarble.map,
+    normalMap: textures.pbrMarble.normalMap,
+    normalScale: new THREE.Vector2(0.35, 0.35),
+    roughnessMap: textures.pbrMarble.roughnessMap,
+    roughness: 0.16,
+    metalness: 0.06,
+  });
   const plantGreenMat = new THREE.MeshStandardMaterial({ color: 0x2f6333, roughness: 0.62 });
-  const plantLightGreenMat = new THREE.MeshStandardMaterial({ color: 0x458042, roughness: 0.68 });
-  const soilMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.95 });
-  const potMat = new THREE.MeshStandardMaterial({ color: 0xe2e6eb, roughness: 0.45 });
   const curtainMat = new THREE.MeshStandardMaterial({
-    map: textures.curtainPattern,
+    map: textures.pbrLinen.map,
+    normalMap: textures.pbrLinen.normalMap,
+    color: 0xebeff3,
     roughness: 0.92,
     side: THREE.DoubleSide,
   });
-  const woodLightMat = new THREE.MeshStandardMaterial({ color: 0xd6b084, roughness: 0.62 });
-  const oakCuttingMat = new THREE.MeshStandardMaterial({ color: 0xb68652, roughness: 0.55 });
-  const saunaBenchMat = new THREE.MeshStandardMaterial({ map: textures.saunaWood, roughness: 0.66 });
+  const woodLightMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrOak.map,
+    normalMap: textures.pbrOak.normalMap,
+    roughnessMap: textures.pbrOak.roughnessMap,
+    color: 0xe6c396,
+    roughness: 0.62,
+  });
+  const oakCuttingMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrOak.map,
+    normalMap: textures.pbrOak.normalMap,
+    color: 0xc2925e,
+    roughness: 0.52,
+  });
+  const saunaBenchMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrOak.map,
+    normalMap: textures.pbrOak.normalMap,
+    roughnessMap: textures.pbrOak.roughnessMap,
+    color: 0xdfb885,
+    roughness: 0.68,
+  });
   const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xe8f0f8, metalness: 0.98, roughness: 0.02 });
   const seamMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.6 });
   const shadowDecalMat = new THREE.MeshBasicMaterial({
@@ -204,40 +243,19 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     group.add(rod);
   }
 
+  /** REAL Poly Haven photoscanned potted indoor plants (ZERO sphere-ball cartoon plants!) */
+  let plantIdx = 0;
+  const plantModels = ['potted_plant_01', 'potted_plant_02', 'potted_plant_04'];
   function addPlant(x: number, y: number, z: number, scale = 1) {
-    const pGroup = new THREE.Group();
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.1 * scale, 0.24 * scale, 16), potMat);
-    pot.position.y = 0.12 * scale;
-    const soil = new THREE.Mesh(new THREE.CircleGeometry(0.13 * scale, 12), soilMat);
-    soil.rotation.x = -Math.PI / 2;
-    soil.position.y = 0.235 * scale;
-    pGroup.add(pot, soil);
-
-    const stemCount = scale > 1.2 ? 12 : 7;
-    for (let i = 0; i < stemCount; i++) {
-      const angle = (i / stemCount) * Math.PI * 2 + (i % 2) * 0.25;
-      const tier = (i % 3) / 2;
-      const h = (0.28 + tier * 0.34) * scale;
-      const spread = (0.09 + tier * 0.1) * scale;
-
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.006 * scale, 0.01 * scale, h, 5), plantGreenMat);
-      stem.position.set(Math.cos(angle) * spread * 0.45, 0.2 * scale + h * 0.42, Math.sin(angle) * spread * 0.45);
-      stem.rotation.z = -Math.cos(angle) * 0.32;
-      stem.rotation.x = Math.sin(angle) * 0.32;
-      pGroup.add(stem);
-
-      const leaf = new THREE.Mesh(
-        new THREE.SphereGeometry(0.1 * scale, 8, 6),
-        i % 2 === 0 ? plantGreenMat : plantLightGreenMat
-      );
-      leaf.scale.set(0.75, 0.16, 1.55);
-      leaf.position.set(Math.cos(angle) * spread, 0.22 * scale + h * 0.85, Math.sin(angle) * spread);
-      leaf.rotation.y = -angle + Math.PI / 2;
-      leaf.rotation.x = 0.28;
-      pGroup.add(leaf);
-    }
-    pGroup.position.set(x, y, z);
-    group.add(pGroup);
+    const id = scale > 1.3 ? 'potted_plant_02' : plantModels[plantIdx++ % plantModels.length];
+    placeModel(group, {
+      id,
+      position: [x, y, z],
+      rotationY: plantIdx * 1.1,
+      targetHeight: 0.55 * scale,
+      castShadow: scale > 1.0,
+      receiveShadow: true,
+    });
   }
 
   function addErgonomicOfficeChair(x: number, z: number, rotY: number) {
@@ -324,12 +342,18 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     display.position.set(0, 1.04, -0.174);
     desk.add(display);
 
-    // Desk coffee mug + mousepad + mechanical keyboard + wireless mouse
-    rbox(0.75, 0.005, 0.32, -0.02, 0.77, 0.1, darkGreyFabricMat, 0.002, false, desk);
-    rbox(0.36, 0.02, 0.13, -0.08, 0.782, 0.1, blackMetalMat, 0.005, false, desk);
-    rbox(0.065, 0.028, 0.11, 0.22, 0.784, 0.11, blackMetalMat, 0.012, false, desk);
+    // Real Poly Haven laptop on desk + coffee mug + mousepad!
+    placeModel(desk, {
+      id: 'classic_laptop',
+      position: [-0.42, 0.768, 0.05],
+      rotationY: 0.35,
+      targetHeight: 0.22,
+    });
+    rbox(0.75, 0.005, 0.32, 0.04, 0.77, 0.1, darkGreyFabricMat, 0.002, false, desk);
+    rbox(0.36, 0.02, 0.13, -0.02, 0.782, 0.1, blackMetalMat, 0.005, false, desk);
+    rbox(0.065, 0.028, 0.11, 0.26, 0.784, 0.11, blackMetalMat, 0.012, false, desk);
     const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.035, 0.09, 12), glossyWhiteMat);
-    mug.position.set(0.45, 0.815, 0.12);
+    mug.position.set(0.48, 0.815, 0.12);
     desk.add(mug);
 
     group.add(desk);
@@ -353,34 +377,52 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   // =========================================================================
   // 1. VARDAGSRUM (x: 0..5.20, z: 0..3.75)
   // =========================================================================
-  addSoftShadow(3.3, 1.25, 1.72, 0.58);
+  // REAL Poly Haven Sculpted Fabric Sofa (sofa_03.gltf) + Chaise extensions + Real Throw Pillows!
+  addSoftShadow(3.3, 1.35, 1.72, 0.62);
   addSoftShadow(1.1, 1.15, 0.72, 1.48);
   addSoftShadow(1.05, 1.0, 2.74, 1.42);
-  rbox(2.92, 0.18, 0.92, 1.72, 0.13, 0.55, greyFabricMat, 0.03, true);
-  rbox(0.9, 0.18, 0.95, 0.72, 0.13, 1.48, greyFabricMat, 0.03, true);
-  rbox(0.86, 0.18, 0.82, 2.74, 0.13, 1.42, greyFabricMat, 0.03, true);
-  for (const sx of [0.72, 1.4, 2.06, 2.74]) {
-    rbox(0.65, 0.18, 0.82, sx, 0.31, 0.59, greyFabricMat, 0.055);
-  }
-  rbox(0.86, 0.18, 0.96, 0.72, 0.31, 1.48, greyFabricMat, 0.055);
-  rbox(0.84, 0.18, 0.84, 2.74, 0.31, 1.42, greyFabricMat, 0.055);
-  // Draped folded throw blanket over right chaise!
-  rbox(0.42, 0.04, 0.65, 2.92, 0.415, 1.55, lightGreyFabricMat, 0.015);
-  rbox(2.92, 0.48, 0.22, 1.72, 0.62, 0.18, greyFabricMat, 0.05);
-  for (const hx of [0.85, 1.42, 2.02, 2.6]) {
-    rbox(0.48, 0.18, 0.14, hx, 0.92, 0.2, greyFabricMat, 0.045);
-  }
-  const p1 = rbox(0.36, 0.34, 0.14, 1.22, 0.56, 0.36, darkGreyFabricMat, 0.05);
-  p1.rotation.set(-0.22, 0.2, 0.08);
-  const p2 = rbox(0.36, 0.34, 0.14, 2.24, 0.56, 0.36, darkGreyFabricMat, 0.05);
-  p2.rotation.set(-0.22, -0.18, -0.06);
-  const p3 = rbox(0.34, 0.32, 0.13, 1.45, 0.54, 0.38, lightGreyFabricMat, 0.05);
-  p3.rotation.set(-0.25, -0.1, 0.05);
+  placeModel(group, {
+    id: 'sofa_03',
+    position: [1.72, 0, 0.62],
+    rotationY: 0,
+    targetSize: [2.95, 0.88, 1.02],
+    tintColor: 0xa2aab3,
+  });
+  colliders.push(
+    { minX: 0.25, maxX: 3.18, minZ: 0.1, maxZ: 1.08, active: true },
+    { minX: 0.28, maxX: 1.16, minZ: 1.02, maxZ: 1.95, active: true },
+    { minX: 2.32, maxX: 3.16, minZ: 1.02, maxZ: 1.84, active: true }
+  );
+  // Chaise ottoman extensions matching the U-sofa layout
+  rbox(0.86, 0.36, 0.92, 0.72, 0.2, 1.48, greyFabricMat, 0.06);
+  rbox(0.84, 0.36, 0.8, 2.74, 0.2, 1.42, greyFabricMat, 0.06);
+  rbox(0.42, 0.04, 0.65, 2.92, 0.4, 1.55, lightGreyFabricMat, 0.015);
+  // Real sculpted throw pillows on the sofa!
+  placeModel(group, {
+    id: 'throw_pillows_01',
+    position: [1.22, 0.42, 0.45],
+    rotationY: 0.35,
+    targetHeight: 0.36,
+    tintColor: 0x5c6470,
+  });
+  placeModel(group, {
+    id: 'throw_pillows_01',
+    position: [2.25, 0.42, 0.45],
+    rotationY: -0.4,
+    targetHeight: 0.36,
+    tintColor: 0xcbd2da,
+  });
 
-  // Textured Scandinavian Rug + Marble Coffee Table with vase, reeds, books & candle tray!
+  // Woven PBR Rug + Marble Coffee Table with REAL Poly Haven Ceramic Vase!
   const rug = new THREE.Mesh(
     new THREE.PlaneGeometry(2.15, 1.52),
-    new THREE.MeshStandardMaterial({ map: textures.rugWeave, roughness: 0.96, bumpMap: textures.fabricBump, bumpScale: 0.015 })
+    new THREE.MeshStandardMaterial({
+      map: textures.pbrLinen.map,
+      normalMap: textures.pbrLinen.normalMap,
+      roughnessMap: textures.pbrLinen.roughnessMap,
+      color: 0xd8dce0,
+      roughness: 0.96,
+    })
   );
   rug.rotation.x = -Math.PI / 2;
   rug.position.set(1.75, 0.008, 1.78);
@@ -390,16 +432,13 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addSoftShadow(1.3, 0.8, 1.75, 1.78, 0.011);
   rbox(1.18, 0.055, 0.68, 1.75, 0.45, 1.78, marbleMat, 0.02, true);
   rbox(0.32, 0.42, 0.4, 1.75, 0.21, 1.78, new THREE.MeshStandardMaterial({ color: 0xb0b7c0, roughness: 0.45 }), 0.025);
-  // Decorative ceramic vase + dried reeds + stacked coffee-table books
-  const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.22, 14), glossyWhiteMat);
-  vase.position.set(1.75, 0.58, 1.78);
-  group.add(vase);
-  for (let i = 0; i < 6; i++) {
-    const reed = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.38, 5), woodLightMat);
-    reed.position.set(1.75 + Math.cos(i) * 0.03, 0.78, 1.78 + Math.sin(i) * 0.03);
-    reed.rotation.set(Math.sin(i) * 0.18, 0, Math.cos(i) * 0.18);
-    group.add(reed);
-  }
+  // Real sculpted ceramic vase + books on coffee table
+  placeModel(group, {
+    id: 'ceramic_vase_01',
+    position: [1.75, 0.478, 1.78],
+    targetHeight: 0.26,
+    tintColor: 0xf1f5f9,
+  });
   rbox(0.24, 0.026, 0.18, 1.42, 0.49, 1.78, darkGreyFabricMat, 0.005);
   rbox(0.2, 0.022, 0.15, 1.43, 0.514, 1.78, whiteMat, 0.004);
 
@@ -555,18 +594,23 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   ]) {
     box(0.045, 0.74, 0.045, lx, 0.37, lz, whiteMat);
   }
+  // 4 REAL Sculpted Poly Haven Wooden Dining Chairs (tinted crisp white to match kok-3.webp!)
   for (const cz of [2.0, 2.56]) {
-    rbox(0.4, 0.04, 0.4, 8.88, 0.46, cz, whiteMat, 0.012, true);
-    for (const [clx, clz] of [
-      [-0.17, -0.17],
-      [0.17, -0.17],
-      [-0.17, 0.17],
-      [0.17, 0.17],
-    ]) {
-      box(0.032, 0.45, 0.032, 8.88 + clx, 0.225, cz + clz, whiteMat);
-    }
-    rbox(0.035, 0.48, 0.4, 8.7, 0.7, cz, whiteMat, 0.01);
-    rbox(0.4, 0.04, 0.4, 9.9, 0.46, cz, whiteMat, 0.012);
+    placeModel(group, {
+      id: 'WoodenChair_01',
+      position: [8.86, 0, cz],
+      rotationY: Math.PI / 2,
+      targetHeight: 0.92,
+      tintColor: 0xf8fafc,
+    });
+    placeModel(group, {
+      id: 'WoodenChair_01',
+      position: [9.88, 0, cz],
+      rotationY: -Math.PI / 2,
+      targetHeight: 0.92,
+      tintColor: 0xf8fafc,
+    });
+    colliders.push({ minX: 8.66, maxX: 9.06, minZ: cz - 0.22, maxZ: cz + 0.22, active: true });
   }
   // Wall clock on east wall next to dining table (matches kok-3.webp!)
   const clockMesh = new THREE.Mesh(

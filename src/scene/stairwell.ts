@@ -9,32 +9,6 @@ export interface StairwellResult {
   surfaces: PlatformSurface[];
 }
 
-function createTerrazzoTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#c8c4bc';
-  ctx.fillRect(0, 0, 512, 512);
-  const colors = ['#78716c', '#a8a29e', '#57534e', '#e7e5e4', '#44403c', '#d6d3d1'];
-  for (let i = 0; i < 1600; i++) {
-    ctx.fillStyle = colors[i % colors.length];
-    const x = (i * 97) % 512;
-    const y = (i * 193) % 512;
-    const r = 1.2 + (i % 4);
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 2);
-  tex.anisotropy = 16;
-  return tex;
-}
-
 function createSpeckledPlasterTexture(baseHex: string, speckles: string[]): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -108,7 +82,14 @@ export function buildStairwell(textures: ApartmentTextures): StairwellResult {
   const topY = CEILING_HEIGHT + 0.1;
   const botY = -FLOOR_LEVEL_HEIGHT; // -6.4
 
-  const terrazzoMat = new THREE.MeshStandardMaterial({ map: createTerrazzoTexture(), roughness: 0.42, metalness: 0.06 });
+  const terrazzoMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrTerrazzo.map,
+    normalMap: textures.pbrTerrazzo.normalMap,
+    normalScale: new THREE.Vector2(0.5, 0.5),
+    roughnessMap: textures.pbrTerrazzo.roughnessMap,
+    roughness: 0.42,
+    metalness: 0.06,
+  });
   const darkLandingMat = new THREE.MeshStandardMaterial({ color: 0x3b3d40, roughness: 0.48, metalness: 0.08 });
   const wallMat = new THREE.MeshStandardMaterial({
     map: createSpeckledPlasterTexture('#d2a866', ['#b88946', '#e0bc7d', '#9e7236', '#c69a58']),

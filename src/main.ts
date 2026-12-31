@@ -1,5 +1,6 @@
 import './style.css';
 import * as THREE from 'three';
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -36,12 +37,32 @@ app.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.08, 160);
 
-// Physical IBL Environment Map for realistic reflections (baked once at startup -> zero per-frame cost!)
+// Real HDRI Environment & Sky (Poly Haven 1K .hdr pre-filtered once via PMREM -> 0ms frame cost!)
 const pmrem = new THREE.PMREMGenerator(renderer);
-const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environment = envTex;
-scene.environmentIntensity = 0.48;
-pmrem.dispose();
+pmrem.compileEquirectangularShader();
+// Instant fallback while .hdr downloads (<150ms locally)
+let dayEnvTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+let eveningEnvTex: THREE.Texture | null = null;
+scene.environment = dayEnvTex;
+scene.environmentIntensity = 0.78;
+
+const rgbeLoader = new RGBELoader();
+rgbeLoader.load('./hdri/day.hdr', (hdr) => {
+  hdr.mapping = THREE.EquirectangularReflectionMapping;
+  dayEnvTex = pmrem.fromEquirectangular(hdr).texture;
+  if (lighting.mode === 'day') {
+    scene.environment = dayEnvTex;
+    scene.background = hdr;
+  }
+});
+rgbeLoader.load('./hdri/evening.hdr', (hdr) => {
+  hdr.mapping = THREE.EquirectangularReflectionMapping;
+  eveningEnvTex = pmrem.fromEquirectangular(hdr).texture;
+  if (lighting.mode === 'evening') {
+    scene.environment = eveningEnvTex;
+    scene.background = hdr;
+  }
+});
 
 // Build World inside scaled root
 const worldRoot = new THREE.Group();
@@ -138,7 +159,8 @@ const hud = new HudController(app, {
   onToggleLighting: () => {
     const next = lighting.mode === 'day' ? 'evening' : 'day';
     lighting.setMode(next);
-    scene.environmentIntensity = next === 'evening' ? 0.22 : 0.48;
+    scene.environment = next === 'evening' && eveningEnvTex ? eveningEnvTex : dayEnvTex;
+    scene.environmentIntensity = next === 'evening' ? 0.35 : 0.78;
     if (bloomPass) bloomPass.strength = next === 'evening' ? 0.25 : 0.14;
     renderer.shadowMap.needsUpdate = true;
     return next;

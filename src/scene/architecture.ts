@@ -19,11 +19,14 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   const H = CEILING_HEIGHT;
   const WALL_OUTER = 0.2;
 
+  // Real Poly Haven photoscanned plaster PBR material on all apartment walls!
   const whiteWallMat = new THREE.MeshStandardMaterial({
-    map: textures.wallPlasterAO,
-    roughness: 0.86,
-    bumpMap: textures.plasterBump,
-    bumpScale: 0.005,
+    map: textures.pbrPlaster.map,
+    normalMap: textures.pbrPlaster.normalMap,
+    normalScale: new THREE.Vector2(0.35, 0.35),
+    roughnessMap: textures.pbrPlaster.roughnessMap,
+    color: 0xf8f9fb,
+    roughness: 0.88,
   });
   const kitchenWallMat = new THREE.MeshStandardMaterial({
     map: textures.kitchenWallpaper,
@@ -38,8 +41,12 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     metalness: 0.05,
   });
   const saunaWallMat = new THREE.MeshStandardMaterial({
-    map: textures.saunaWood,
-    roughness: 0.7,
+    map: textures.pbrOak.map,
+    normalMap: textures.pbrOak.normalMap,
+    normalScale: new THREE.Vector2(0.65, 0.65),
+    roughnessMap: textures.pbrOak.roughnessMap,
+    color: 0xe6c396,
+    roughness: 0.72,
   });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
   const radiatorMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.28, metalness: 0.15 });
@@ -179,7 +186,12 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
 
     const frameThick = 0.055;
     const depth = 0.18;
-    const sillMat = new THREE.MeshStandardMaterial({ map: textures.marble, roughness: 0.25 });
+    const sillMat = new THREE.MeshStandardMaterial({
+      map: textures.pbrMarble.map,
+      normalMap: textures.pbrMarble.normalMap,
+      roughnessMap: textures.pbrMarble.roughnessMap,
+      roughness: 0.22,
+    });
     const frameGroup = new THREE.Group();
     if (isXAligned) {
       const topBar = new THREE.Mesh(new THREE.BoxGeometry(length, frameThick, depth), trimMat);
@@ -474,8 +486,22 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       roughness: 0.62,
     })
   );
-  addFloor(4.0, 5.2, 5.08, 6.45, new THREE.MeshStandardMaterial({ map: textures.saunaWood, roughness: 0.7 }), 0.01);
-  addFloor(-1.32, 0.85, 0.0, 3.45, new THREE.MeshStandardMaterial({ map: textures.balconyWood, roughness: 0.8 }), -0.02);
+  addFloor(4.0, 5.2, 5.08, 6.45, saunaWallMat, 0.01);
+  addFloor(
+    -1.32,
+    0.85,
+    0.0,
+    3.45,
+    new THREE.MeshStandardMaterial({
+      map: textures.pbrWoodPlanks.map,
+      normalMap: textures.pbrWoodPlanks.normalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: textures.pbrWoodPlanks.roughnessMap,
+      color: 0x9b826c,
+      roughness: 0.82,
+    }),
+    -0.02
+  );
 
   // ===================== CEILING =====================
   const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xfbfcfd, roughness: 0.92, side: THREE.DoubleSide });

@@ -81,7 +81,14 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   });
   const whiteTrimMat = new THREE.MeshStandardMaterial({ color: 0xf4f5f7, roughness: 0.45 });
   const blackMetalMat = new THREE.MeshStandardMaterial({ color: 0x1b1f24, metalness: 0.72, roughness: 0.28 });
-  const roofTileMat = new THREE.MeshStandardMaterial({ color: 0x9b4330, roughness: 0.82 });
+  const roofTileMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrRoofTiles.map,
+    normalMap: textures.pbrRoofTiles.normalMap,
+    normalScale: new THREE.Vector2(0.8, 0.8),
+    roughnessMap: textures.pbrRoofTiles.roughnessMap,
+    color: 0xc2654c,
+    roughness: 0.82,
+  });
   const darkRoofMat = new THREE.MeshStandardMaterial({ color: 0x3b3f46, roughness: 0.85 });
   const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x737880, roughness: 0.92 });
 
@@ -150,7 +157,15 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   group.add(lowerBuilding);
 
   // ===================== GROUND & LIGHTWEIGHT SATELLITE-ACCURATE 3D NEIGHBORHOOD =====================
-  const grassMat = new THREE.MeshStandardMaterial({ color: 0x557d3e, roughness: 0.95 });
+  // Real Poly Haven photoscanned grass ground!
+  const grassMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrGrass.map,
+    normalMap: textures.pbrGrass.normalMap,
+    normalScale: new THREE.Vector2(0.6, 0.6),
+    roughnessMap: textures.pbrGrass.roughnessMap,
+    color: 0x8ea874,
+    roughness: 0.95,
+  });
   const ground = new THREE.Mesh(new THREE.CircleGeometry(95, 32), grassMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cx, groundY, cz);
@@ -235,12 +250,17 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   addLamellhus(8.0, -21.0, 9.5, 7.5, 5.6, 0.15, villaFacadeMat, darkRoofMat, false);
   addLamellhus(-4.5, -24.5, 11.0, 8.0, 6.2, -0.1, greyBlockFacadeMat, darkRoofMat, false);
 
-  // Lightweight 3D Courtyard Trees (no castShadow on distant trees!)
+  // Lightweight, realistic multi-tier 3D Swedish birch & spruce trees (0.01 MB instead of 456 MB scan!)
   const birchTrunkMat = new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.85 });
-  const pineTrunkMat = new THREE.MeshStandardMaterial({ color: 0x6b5340, roughness: 0.9 });
+  const pineTrunkMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrOak.map,
+    normalMap: textures.pbrOak.normalMap,
+    color: 0x5c4632,
+    roughness: 0.92,
+  });
   const foliageLight = new THREE.MeshStandardMaterial({ color: 0x4b7d3b, roughness: 0.86 });
   const foliageMid = new THREE.MeshStandardMaterial({ color: 0x3b6c34, roughness: 0.88 });
-  const foliageDark = new THREE.MeshStandardMaterial({ color: 0x2a542d, roughness: 0.9 });
+  const foliageDark = new THREE.MeshStandardMaterial({ color: 0x264e2a, roughness: 0.9 });
 
   const treeSpots: [number, number, number, boolean][] = [
     [-7.5, -1.5, 9.6, true],
@@ -256,9 +276,10 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
     [17.0, 4.5, 8.2, true],
   ];
 
-  const trunkGeo = new THREE.CylinderGeometry(0.14, 0.24, 1, 6);
-  const crownGeo = new THREE.IcosahedronGeometry(1.9, 1);
-  const coneGeo = new THREE.ConeGeometry(2.0, 4.2, 7);
+  const trunkGeo = new THREE.CylinderGeometry(0.14, 0.24, 1, 7);
+  const crownGeo = new THREE.IcosahedronGeometry(1.75, 1);
+  const coneGeo1 = new THREE.ConeGeometry(2.1, 3.8, 8);
+  const coneGeo2 = new THREE.ConeGeometry(1.5, 3.2, 8);
 
   for (const [tx, tz, th, isDeciduous] of treeSpots) {
     const tGroup = new THREE.Group();
@@ -269,14 +290,18 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
 
     if (isDeciduous) {
       const mat = (Math.abs(tx) + Math.abs(tz)) % 2 > 1 ? foliageLight : foliageMid;
-      const crown = new THREE.Mesh(crownGeo, mat);
-      crown.position.set(0, th * 0.74, 0);
-      crown.scale.set(1.15, 0.95, 1.15);
-      tGroup.add(crown);
+      const c1 = new THREE.Mesh(crownGeo, mat);
+      c1.position.set(0, th * 0.72, 0);
+      const c2 = new THREE.Mesh(crownGeo, mat);
+      c2.position.set(0.8, th * 0.8, 0.4);
+      c2.scale.setScalar(0.75);
+      tGroup.add(c1, c2);
     } else {
-      const c1 = new THREE.Mesh(coneGeo, foliageDark);
-      c1.position.y = th * 0.65;
-      tGroup.add(c1);
+      const c1 = new THREE.Mesh(coneGeo1, foliageDark);
+      c1.position.y = th * 0.56;
+      const c2 = new THREE.Mesh(coneGeo2, foliageDark);
+      c2.position.y = th * 0.78;
+      tGroup.add(c1, c2);
     }
     tGroup.position.set(tx, groundY, tz);
     group.add(tGroup);
