@@ -1,6 +1,11 @@
 import './style.css';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { getRoomAt, WORLD_SCALE_XZ } from './data/apartmentData';
 import { buildArchitecture } from './scene/architecture';
 import { buildExterior } from './scene/exterior';
@@ -14,25 +19,25 @@ import { HudController } from './ui/hud';
 
 const app = document.getElementById('app')!;
 
-// Renderer with calibrated physical lighting & ACES Filmic tone mapping
+// Renderer with ACES Filmic tone mapping & soft shadows
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 0.98;
 app.appendChild(renderer.domElement);
 
 // Scene & Camera (55 deg natural architectural FOV)
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.08, 180);
 
-// Physical IBL Environment Map for realistic reflections on mirrors, chrome, marble & glass!
+// Physical IBL Environment Map for realistic reflections on mirrors, chrome, marble & glass
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environment = envTex;
-scene.environmentIntensity = 0.55;
+scene.environmentIntensity = 0.42;
 pmrem.dispose();
 
 // Build World inside scaled root (14% airier horizontal dimensions)
@@ -56,6 +61,39 @@ const lighting = createLighting(scene, exterior, furniture);
 const audio = new AmbientAudio();
 const allColliders = [...arch.colliders, ...furniture.colliders];
 const controls = new ApartmentControls(camera, renderer.domElement, allColliders, arch.ceilingGroup, audio);
+
+// ===================== AAA POST-PROCESSING PIPELINE (GTAO + Subtle Bloom + Output) =====================
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+
+const gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
+gtaoPass.output = GTAOPass.OUTPUT.Default;
+gtaoPass.updateGtaoMaterial({
+  radius: 0.42,
+  distanceExponent: 1.8,
+  thickness: 1.2,
+  scale: 1.05,
+  samples: 16,
+});
+gtaoPass.updatePdMaterial({
+  lumaPhi: 10,
+  depthPhi: 2,
+  normalPhi: 3,
+  radius: 4,
+  rings: 2,
+  samples: 12,
+});
+composer.addPass(gtaoPass);
+
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.18, // subtle photographic bloom
+  0.45,
+  0.94  // only bright emissives (LEDs, flames, sauna IR, sun highlights)
+);
+composer.addPass(bloomPass);
+
+composer.addPass(new OutputPass());
 
 // Interactive raycasting
 const raycaster = new THREE.Raycaster();
@@ -81,7 +119,8 @@ const hud = new HudController(app, {
   onToggleLighting: () => {
     const next = lighting.mode === 'day' ? 'evening' : 'day';
     lighting.setMode(next);
-    scene.environmentIntensity = next === 'evening' ? 0.25 : 0.55;
+    scene.environmentIntensity = next === 'evening' ? 0.2 : 0.42;
+    bloomPass.strength = next === 'evening' ? 0.28 : 0.16;
     return next;
   },
   onToggleView: () => {
@@ -134,9 +173,12 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
 });
 
 const clock = new THREE.Clock();
@@ -192,7 +234,7 @@ function animate() {
     hud.setPrompt(null);
   }
 
-  renderer.render(scene, camera);
+  composer.render();
 }
 
 animate();

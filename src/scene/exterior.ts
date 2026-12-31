@@ -16,22 +16,23 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   const brickMat = new THREE.MeshStandardMaterial({
     map: textures.brickExterior,
     normalMap: textures.brickExteriorNormal,
-    normalScale: new THREE.Vector2(0.8, 0.8),
+    normalScale: new THREE.Vector2(0.85, 0.85),
     roughness: 0.88,
     color: 0xf2ead6,
   });
-  const whiteRailingMat = new THREE.MeshStandardMaterial({ color: 0xf3f4f6, roughness: 0.45 });
-  const blackMetalMat = new THREE.MeshStandardMaterial({ color: 0x1b1f24, metalness: 0.72, roughness: 0.28 });
+  const whiteRailingMat = new THREE.MeshStandardMaterial({ color: 0xf3f4f6, roughness: 0.42 });
+  const blackMetalMat = new THREE.MeshStandardMaterial({ color: 0x1b1f24, metalness: 0.78, roughness: 0.24 });
 
   // ===================== BALCONY STRUCTURE (matches utomhus-1.webp) =====================
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.16, 2.7), whiteRailingMat);
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.16, 2.72), whiteRailingMat);
   slab.position.set(-0.68, -0.1, 2.15);
   slab.receiveShadow = true;
   group.add(slab);
 
-  const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, 2.7), whiteRailingMat);
+  const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, 2.72), whiteRailingMat);
   frontPanel.position.set(-1.34, 0.44, 2.15);
   frontPanel.castShadow = true;
+  frontPanel.receiveShadow = true;
   group.add(frontPanel);
 
   const sidePanelN = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.92, 0.08), whiteRailingMat);
@@ -42,9 +43,8 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   sidePanelS.position.set(-0.68, 0.44, 3.46);
   group.add(sidePanelS);
 
-  // Black metal top handrail
   const railH = 1.06;
-  const railFront = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 2.72), blackMetalMat);
+  const railFront = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 2.74), blackMetalMat);
   railFront.position.set(-1.34, railH, 2.15);
   const railN = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.04, 0.04), blackMetalMat);
   railN.position.set(-0.68, railH, 0.84);
@@ -65,12 +65,11 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
     group.add(post);
   }
 
-  // Upper neighbor's balcony slab
-  const upperSlab = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.16, 2.7), whiteRailingMat);
+  const upperSlab = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.16, 2.72), whiteRailingMat);
   upperSlab.position.set(-0.68, CEILING_HEIGHT + 0.18, 2.15);
   group.add(upperSlab);
 
-  // ===================== BUILDING LOWER FLOOR (Brf Källunden 1957 yellow brick) =====================
+  // ===================== BUILDING LOWER FLOOR =====================
   const lowerBuilding = new THREE.Mesh(
     new THREE.BoxGeometry(APARTMENT_WIDTH + 0.5, FLOOR_LEVEL_HEIGHT, APARTMENT_DEPTH + 0.5),
     brickMat
@@ -79,8 +78,7 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   lowerBuilding.receiveShadow = true;
   group.add(lowerBuilding);
 
-  // ===================== REAL GOOGLE STREET VIEW BACKDROPS (LILJEVALCHSGATAN 22G, JUNE 2024) =====================
-  // Positioned outside each window facade so looking out ANY window shows the real Mariekäll neighborhood!
+  // ===================== REAL GOOGLE STREET VIEW BACKDROPS (CORRECT UNIQUE DIRECTIONS) =====================
   function addBackdrop(
     tex: THREE.Texture,
     w: number,
@@ -98,17 +96,17 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
     group.add(mesh);
   }
 
-  // West/SW view (outside balcony & left bedroom — sister brick building, birch/pine hill, blue sky)
-  addBackdrop(textures.viewWest, 34, 21, -16.5, 3.8, 3.2, Math.PI / 2);
+  // West/SW ONLY: sister brick building (22A-E) + birch/pine hill
+  addBackdrop(textures.viewWest, 34, 21, -17.5, 3.8, 3.2, Math.PI / 2);
 
-  // East/NE view (outside kitchen & right bedroom — red-tiled roofs, Swedish flagpole, lush greenery)
-  addBackdrop(textures.viewEast, 32, 20, 26.5, 3.6, 3.2, -Math.PI / 2);
+  // East/NE: red-tiled villas, Swedish flagpole, lush green hedges
+  addBackdrop(textures.viewEast, 32, 20, 27.5, 3.6, 3.2, -Math.PI / 2);
 
-  // North/NW view (outside living room top window & bathroom — trees, hedges, residential roofs)
-  addBackdrop(textures.viewNorth, 34, 21, 5.0, 3.8, -15.5, 0);
+  // North/NW: green trees, hedges, street & rooftops
+  addBackdrop(textures.viewNorth, 34, 21, 5.0, 3.8, -16.5, 0);
 
-  // South view (keeps dollhouse orbit looking cohesive from all angles)
-  addBackdrop(textures.viewWest, 34, 21, 5.0, 3.8, 22.5, Math.PI);
+  // South (behind entrance wall, only seen in dollhouse orbit): lush trees only (NO duplicate 22A-E!)
+  addBackdrop(textures.viewNorth, 34, 21, 5.0, 3.8, 23.5, Math.PI);
 
   // ===================== GROUND & FOREGROUND COURTYARD =====================
   const groundY = -FLOOR_LEVEL_HEIGHT;
@@ -119,7 +117,6 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   ground.receiveShadow = true;
   group.add(ground);
 
-  // Subtle foreground hedges right below the balcony (gives real 3D parallax when stepping out!)
   const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x3f5e30, roughness: 0.92 });
   for (let i = 0; i < 5; i++) {
     const hedge = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 2.8), hedgeMat);
