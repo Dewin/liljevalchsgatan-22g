@@ -6,6 +6,7 @@ export interface HudCallbacks {
   onStart: () => void;
   onToggleLighting: () => LightingMode;
   onToggleView: () => ViewMode;
+  onToggleQuality: () => boolean;
   onToggleMute: () => boolean;
   onTeleportRoom: (x: number, z: number, lookAt?: [number, number, number]) => void;
 }
@@ -61,6 +62,7 @@ export class HudController {
         <div class="hud-actions">
           <button class="hud-btn" id="btn-lighting">☀️ Dagsljus</button>
           <button class="hud-btn" id="btn-view">🏠 Dockskåp</button>
+          <button class="hud-btn" id="btn-quality" title="Växla mellan 60 FPS laptop-läge och tung GTAO/Bloom-grafik">⚡ 60 FPS</button>
           <button class="hud-btn" id="btn-photos">📷 Foton (${PHOTO_VIEWPOINTS.length})</button>
           <button class="hud-btn" id="btn-map">🗺️ Karta</button>
           <button class="hud-btn" id="btn-audio">🔊 Ljud</button>
@@ -147,6 +149,13 @@ export class HudController {
       btnView.textContent = v === 'dollhouse' ? '🚶 Förstaperson' : '🏠 Dockskåp';
       btnView.classList.toggle('active', v === 'dollhouse');
       crosshair.style.display = v === 'fps' ? 'block' : 'none';
+    });
+
+    const btnQuality = ui.querySelector('#btn-quality')!;
+    btnQuality.addEventListener('click', () => {
+      const high = this.cb.onToggleQuality();
+      btnQuality.textContent = high ? '✨ Hög grafik' : '⚡ 60 FPS';
+      btnQuality.classList.toggle('active', high);
     });
 
     const btnAudio = ui.querySelector('#btn-audio')!;

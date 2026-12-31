@@ -25,7 +25,7 @@ export function createLighting(
   const sun = new THREE.DirectionalLight(0xfff1dc, 2.35);
   sun.position.set(-16, 17, 11);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.near = 2;
   sun.shadow.camera.far = 50;
   sun.shadow.camera.left = -15;

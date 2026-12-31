@@ -20,28 +20,30 @@ import { HudController } from './ui/hud';
 
 const app = document.getElementById('app')!;
 
-// Renderer with ACES Filmic tone mapping & soft shadows
+// Performance-first Renderer (default 60 FPS laptop mode: pixelRatio <= 1.25, cached shadows!)
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+// Huge GPU speedup: only re-render shadow map when a door moves or lighting changes!
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.98;
+renderer.toneMappingExposure = 1.0;
 app.appendChild(renderer.domElement);
 
-// Scene & Camera (55 deg natural architectural FOV)
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.08, 180);
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.08, 160);
 
-// Physical IBL Environment Map for realistic reflections on mirrors, chrome, marble & glass
+// Physical IBL Environment Map for realistic reflections (baked once at startup -> zero per-frame cost!)
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environment = envTex;
-scene.environmentIntensity = 0.42;
+scene.environmentIntensity = 0.48;
 pmrem.dispose();
 
-// Build World inside scaled root (14% airier horizontal dimensions)
+// Build World inside scaled root
 const worldRoot = new THREE.Group();
 worldRoot.scale.set(WORLD_SCALE_XZ, 1, WORLD_SCALE_XZ);
 scene.add(worldRoot);
@@ -72,38 +74,44 @@ const controls = new ApartmentControls(
   audio
 );
 
-// ===================== AAA POST-PROCESSING PIPELINE (GTAO + Subtle Bloom + Output) =====================
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
+// Optional High-Graphics Post-Processing (lazily built ONLY when user clicks "✨ Hög grafik")
+let highQuality = false;
+let composer: EffectComposer | null = null;
+let bloomPass: UnrealBloomPass | null = null;
 
-const gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
-gtaoPass.output = GTAOPass.OUTPUT.Default;
-gtaoPass.updateGtaoMaterial({
-  radius: 0.42,
-  distanceExponent: 1.8,
-  thickness: 1.2,
-  scale: 1.05,
-  samples: 16,
-});
-gtaoPass.updatePdMaterial({
-  lumaPhi: 10,
-  depthPhi: 2,
-  normalPhi: 3,
-  radius: 4,
-  rings: 2,
-  samples: 12,
-});
-composer.addPass(gtaoPass);
+function ensureComposer() {
+  if (composer) return;
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
 
-const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.18, // subtle photographic bloom
-  0.45,
-  0.94  // only bright emissives (LEDs, flames, sauna IR, sun highlights)
-);
-composer.addPass(bloomPass);
+  const gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
+  gtaoPass.output = GTAOPass.OUTPUT.Default;
+  gtaoPass.updateGtaoMaterial({
+    radius: 0.4,
+    distanceExponent: 1.8,
+    thickness: 1.1,
+    scale: 1.0,
+    samples: 8,
+  });
+  gtaoPass.updatePdMaterial({
+    lumaPhi: 10,
+    depthPhi: 2,
+    normalPhi: 3,
+    radius: 3,
+    rings: 2,
+    samples: 8,
+  });
+  composer.addPass(gtaoPass);
 
-composer.addPass(new OutputPass());
+  bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    lighting.mode === 'evening' ? 0.25 : 0.14,
+    0.4,
+    0.94
+  );
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+}
 
 // Interactive raycasting
 const raycaster = new THREE.Raycaster();
@@ -119,6 +127,7 @@ function toggleDoorById(id: string) {
   if (!door) return;
   door.isOpen = !door.isOpen;
   door.collider.active = !door.isOpen;
+  renderer.shadowMap.needsUpdate = true;
   audio.playDoorClick();
 }
 
@@ -129,14 +138,27 @@ const hud = new HudController(app, {
   onToggleLighting: () => {
     const next = lighting.mode === 'day' ? 'evening' : 'day';
     lighting.setMode(next);
-    scene.environmentIntensity = next === 'evening' ? 0.2 : 0.42;
-    bloomPass.strength = next === 'evening' ? 0.28 : 0.16;
+    scene.environmentIntensity = next === 'evening' ? 0.22 : 0.48;
+    if (bloomPass) bloomPass.strength = next === 'evening' ? 0.25 : 0.14;
+    renderer.shadowMap.needsUpdate = true;
     return next;
   },
   onToggleView: () => {
     const next = controls.mode === 'fps' ? 'dollhouse' : 'fps';
     controls.setMode(next);
+    renderer.shadowMap.needsUpdate = true;
     return next;
+  },
+  onToggleQuality: () => {
+    highQuality = !highQuality;
+    if (highQuality) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      ensureComposer();
+      composer?.setSize(window.innerWidth, window.innerHeight);
+    } else {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+    }
+    return highQuality;
   },
   onToggleMute: () => {
     const next = !audio.isMuted();
@@ -188,15 +210,19 @@ window.addEventListener('resize', () => {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
-  composer.setSize(w, h);
+  composer?.setSize(w, h);
 });
 
 const clock = new THREE.Clock();
+let frameCount = 0;
 
 function animate() {
   requestAnimationFrame(animate);
+  if (document.hidden) return; // Don't burn laptop battery when tab is hidden!
+
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
+  frameCount++;
 
   controls.touchMoveX = hud.joystickX;
   controls.touchMoveY = hud.joystickY;
@@ -206,12 +232,17 @@ function animate() {
   }
 
   let balconyOpen = false;
+  let doorMoving = false;
   for (const door of arch.doors) {
     const target = door.isOpen ? door.openAngle : door.closedAngle;
-    door.currentAngle = THREE.MathUtils.lerp(door.currentAngle, target, Math.min(1, dt * 8));
-    door.pivot.rotation.y = door.currentAngle;
+    if (Math.abs(door.currentAngle - target) > 0.004) {
+      door.currentAngle = THREE.MathUtils.lerp(door.currentAngle, target, Math.min(1, dt * 8));
+      door.pivot.rotation.y = door.currentAngle;
+      doorMoving = true;
+    }
     if (door.isBalcony && door.isOpen) balconyOpen = true;
   }
+  if (doorMoving) renderer.shadowMap.needsUpdate = true;
 
   const localPos = controls.getLocalPosition();
   const isOnBalcony = localPos.x < 0;
@@ -220,31 +251,38 @@ function animate() {
   markers.update(elapsed);
   lighting.update(elapsed);
 
-  const room = getRoomAt(localPos.x, localPos.z, localPos.footY);
-  hud.setRoomName(room.name);
-  hud.drawMinimap(localPos.x, localPos.z, controls.yaw);
+  // Throttle minimap & hover raycast to every 3rd frame (~20 Hz) to save CPU!
+  if (frameCount % 3 === 0) {
+    const room = getRoomAt(localPos.x, localPos.z, localPos.footY);
+    hud.setRoomName(room.name);
+    hud.drawMinimap(localPos.x, localPos.z, controls.yaw);
 
-  if (controls.mode === 'fps' && !hud.isModalOpen()) {
-    raycaster.setFromCamera(centerVec, camera);
-    const hits = raycaster.intersectObjects(clickableObjects, true);
-    if (hits.length > 0 && hits[0].distance < 3.8) {
-      const data = hits[0].object.userData;
-      if (data?.doorId) {
-        const door = arch.doors.find((d) => d.id === data.doorId);
-        hud.setPrompt(door ? `[E / Klicka] ${door.isOpen ? 'Stäng' : 'Öppna'} ${door.label}` : null);
-      } else if (data?.label) {
-        hud.setPrompt(`[E / Klicka] ${data.label}`);
+    if (controls.mode === 'fps' && !hud.isModalOpen()) {
+      raycaster.setFromCamera(centerVec, camera);
+      const hits = raycaster.intersectObjects(clickableObjects, true);
+      if (hits.length > 0 && hits[0].distance < 3.8) {
+        const data = hits[0].object.userData;
+        if (data?.doorId) {
+          const door = arch.doors.find((d) => d.id === data.doorId);
+          hud.setPrompt(door ? `[E / Klicka] ${door.isOpen ? 'Stäng' : 'Öppna'} ${door.label}` : null);
+        } else if (data?.label) {
+          hud.setPrompt(`[E / Klicka] ${data.label}`);
+        } else {
+          hud.setPrompt(null);
+        }
       } else {
         hud.setPrompt(null);
       }
     } else {
       hud.setPrompt(null);
     }
-  } else {
-    hud.setPrompt(null);
   }
 
-  composer.render();
+  if (highQuality && composer) {
+    composer.render();
+  } else {
+    renderer.render(scene, camera);
+  }
 }
 
 animate();
