@@ -91,12 +91,12 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   group.add(lowerBuilding);
 
   // ===================== SEAMLESS CURVED 360° HIGH-RES 3RD-FLOOR PANORAMA CYLINDER =====================
-  // Each quadrant wraps smoothly around the apartment with ZERO flat billboard corners or pixelation!
+  // Horizon aligned cleanly to 3rd-floor eye level (~1.3m) so sky is above and courtyard/treetops sit below!
   const cx = APARTMENT_WIDTH / 2;
   const cz = APARTMENT_DEPTH / 2;
   const panoRadius = 38;
-  const panoHeight = 28;
-  const panoY = 3.2;
+  const panoHeight = 22;
+  const panoY = 0.6;
 
   function addCurvedPanorama(tex: THREE.Texture, thetaStart: number, thetaLength: number) {
     // Flip horizontally on BackSide cylinder so image reads naturally from inside
@@ -125,14 +125,44 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   // South quadrant (behind stairwell): lush Swedish treetops
   addCurvedPanorama(textures.viewNorth, -Math.PI * 0.25, Math.PI * 0.5);
 
-  // ===================== GROUND & 3D FOREGROUND PARALLAX TREES (BELOW 3RD FLOOR!) =====================
+  // ===================== 3D SWEDISH INNER COURTYARD (INNEGÅRD) BELOW 3RD-FLOOR BALCONY =====================
   const groundY = -FLOOR_LEVEL_HEIGHT;
-  const grassMat = new THREE.MeshStandardMaterial({ color: 0x567841, roughness: 0.95 });
+  const grassMat = new THREE.MeshStandardMaterial({ color: 0x527a3c, roughness: 0.95 });
   const ground = new THREE.Mesh(new THREE.CircleGeometry(75, 48), grassMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cx, groundY, cz);
   ground.receiveShadow = true;
   group.add(ground);
+
+  // Cozy narrow stone garden walkway winding through the inner courtyard below the balcony
+  const walkwayMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
+  const walkway = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 26), walkwayMat);
+  walkway.rotation.x = -Math.PI / 2;
+  walkway.position.set(-5.2, groundY + 0.02, 3.2);
+  group.add(walkway);
+
+  // Wooden courtyard park bench & garden bushes right below the balcony
+  const benchWoodMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.75 });
+  const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 1.5), benchWoodMat);
+  benchSeat.position.set(-7.2, groundY + 0.45, 2.4);
+  const benchBack = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 1.5), benchWoodMat);
+  benchBack.position.set(-7.45, groundY + 0.72, 2.4);
+  group.add(benchSeat, benchBack);
+
+  const bushMat = new THREE.MeshStandardMaterial({ color: 0x3a642c, roughness: 0.9 });
+  for (const [bx, bz, br] of [
+    [-2.4, 0.2, 0.85],
+    [-2.5, 1.8, 0.95],
+    [-2.4, 3.5, 0.8],
+    [-2.6, 5.2, 0.9],
+    [-9.2, 0.8, 1.1],
+    [-8.8, 4.6, 1.0],
+  ]) {
+    const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(br, 1), bushMat);
+    bush.scale.set(1.1, 0.78, 1.1);
+    bush.position.set(bx, groundY + br * 0.55, bz);
+    group.add(bush);
+  }
 
   const birchTrunkMat = new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.85 });
   const pineTrunkMat = new THREE.MeshStandardMaterial({ color: 0x6b5340, roughness: 0.9 });
