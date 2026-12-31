@@ -462,16 +462,32 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     addBulb(endX, endY, endZ, 0.052, 0xfff8eb);
   }
 
-  // Glossy White TV Bench with Blue LED Strip, Media Box, Soundbar + Slim Bezel TV
+  // Exact Glossy White TV Bench with 2 Blue-LED Glass Niches + Curved Silver TV Stand + Round Glowing Blue Orb Speaker (vardagsrum-2.webp!)
   addSoftShadow(2.15, 0.56, 1.95, 3.44);
-  rbox(1.98, 0.4, 0.44, 1.95, 0.21, 3.44, glossyWhiteMat, 0.018, true);
-  box(1.9, 0.085, 0.035, 1.95, 0.27, 3.22, tvLedMat);
-  // Media receiver box + soundbar on TV bench
-  rbox(0.88, 0.055, 0.08, 1.95, 0.44, 3.3, blackMetalMat, 0.01);
-  rbox(0.54, 0.025, 0.22, 1.95, 0.425, 3.46, chromeMat, 0.008);
-  rbox(1.4, 0.8, 0.035, 1.95, 0.86, 3.48, blackMetalMat, 0.008);
+  rbox(1.98, 0.14, 0.44, 1.95, 0.08, 3.44, glossyWhiteMat, 0.015, true); // lower drawer deck
+  rbox(1.98, 0.06, 0.44, 1.95, 0.39, 3.44, glossyWhiteMat, 0.012); // top deck
+  rbox(0.08, 0.26, 0.42, 1.0, 0.25, 3.44, glossyWhiteMat, 0.01); // left side wall
+  rbox(0.08, 0.26, 0.42, 2.9, 0.25, 3.44, glossyWhiteMat, 0.01); // right side wall
+  rbox(0.06, 0.26, 0.4, 1.95, 0.25, 3.44, glossyWhiteMat, 0.008); // center divider
+  // Two glowing blue LED back-lit glass shelves inside the TV bench!
+  box(0.86, 0.06, 0.03, 1.47, 0.26, 3.24, tvLedMat);
+  box(0.86, 0.06, 0.03, 2.43, 0.26, 3.24, tvLedMat);
+  // Iconic round white/blue LED speaker orb on far-left corner of TV bench (vardagsrum-2.webp!)
+  const orbShell = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), glossyWhiteMat);
+  orbShell.position.set(1.12, 0.51, 3.42);
+  const orbGlow = new THREE.Mesh(new THREE.CircleGeometry(0.065, 14), tvLedMat);
+  orbGlow.position.set(1.12, 0.51, 3.32);
+  orbGlow.rotation.y = Math.PI;
+  group.add(orbShell, orbGlow);
+  // Curved silver Samsung TV stand + ultra-thin TV
+  const tvStandCurve = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.016, 8, 20, Math.PI * 0.72), chromeMat);
+  tvStandCurve.rotation.x = Math.PI / 2;
+  tvStandCurve.rotation.z = Math.PI * 0.14;
+  tvStandCurve.position.set(1.95, 0.44, 3.55);
+  group.add(tvStandCurve);
+  rbox(1.4, 0.8, 0.035, 1.95, 0.87, 3.48, blackMetalMat, 0.008);
   const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.76), screenMat);
-  tvScreen.position.set(1.95, 0.86, 3.461);
+  tvScreen.position.set(1.95, 0.87, 3.461);
   tvScreen.rotation.y = Math.PI;
   group.add(tvScreen);
 
@@ -525,11 +541,19 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   group.add(oil1, oil2);
   addPlant(8.98, 0.92, 0.22, 0.45);
 
-  // Tall oven/micro unit
+  // Tall oven/micro unit with 3 silver rotary knobs & glowing clock display (exact match to kok-2.webp!)
   rbox(0.64, CEILING_HEIGHT - 0.06, 0.62, 9.68, (CEILING_HEIGHT - 0.06) / 2, 0.32, whiteMat, 0.01, true);
   rbox(0.56, 0.56, 0.035, 9.68, 1.18, 0.635, screenMat, 0.008);
   box(0.46, 0.02, 0.035, 9.68, 1.4, 0.66, chromeMat);
-  rbox(0.56, 0.38, 0.035, 9.68, 1.68, 0.635, screenMat, 0.008);
+  for (const kx of [9.54, 9.68, 9.82]) {
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 10), chromeMat);
+    knob.rotation.x = Math.PI / 2;
+    knob.position.set(kx, 1.48, 0.655);
+    group.add(knob);
+  }
+  rbox(0.56, 0.38, 0.035, 9.68, 1.72, 0.635, screenMat, 0.008);
+  // Subtle glowing digital clock display on microwave
+  box(0.11, 0.025, 0.01, 9.68, 1.88, 0.655, new THREE.MeshBasicMaterial({ color: 0x93c5fd }));
 
   // Cooktop + angled black hood
   rbox(0.52, 0.02, 0.62, 7.26, 0.925, 1.15, screenMat, 0.004);
@@ -584,20 +608,30 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   ]) {
     box(0.045, 0.74, 0.045, lx, 0.37, lz, whiteMat);
   }
-  // 4 White Scandinavian Slatted Dining Chairs matching kok-3.webp (fast 60 FPS!)
+  // 4 Exact White 5-Spindle Slatted Dining Chairs with Pink Seat Cushions (kok-3.webp!)
   for (const cz of [2.0, 2.56]) {
-    rbox(0.4, 0.04, 0.4, 8.88, 0.46, cz, whiteMat, 0.012, true);
+    // Left chair
+    rbox(0.42, 0.04, 0.42, 8.88, 0.46, cz, whiteMat, 0.012, true);
+    rbox(0.36, 0.035, 0.36, 8.88, 0.495, cz, pinkPillowMat, 0.015); // pink seat cushion
     for (const [clx, clz] of [
       [-0.17, -0.17],
       [0.17, -0.17],
       [-0.17, 0.17],
       [0.17, 0.17],
     ]) {
-      box(0.032, 0.45, 0.032, 8.88 + clx, 0.225, cz + clz, whiteMat);
+      box(0.03, 0.45, 0.03, 8.88 + clx, 0.225, cz + clz, whiteMat);
     }
-    rbox(0.035, 0.48, 0.4, 8.7, 0.7, cz, whiteMat, 0.01);
-    rbox(0.4, 0.04, 0.4, 9.9, 0.46, cz, whiteMat, 0.012);
+    // 5 vertical spindles + top rail
+    box(0.03, 0.055, 0.42, 8.69, 0.92, cz, whiteMat);
+    for (let s = -2; s <= 2; s++) {
+      box(0.018, 0.44, 0.022, 8.69, 0.69, cz + s * 0.085, whiteMat);
+    }
+    // Right chair
+    rbox(0.42, 0.04, 0.42, 9.88, 0.46, cz, whiteMat, 0.012);
+    rbox(0.36, 0.035, 0.36, 9.88, 0.495, cz, pinkPillowMat, 0.015);
   }
+  // White ruffled valance curtain (kappgardin) across top of kitchen window (kok-3.webp!)
+  rbox(0.04, 0.34, 1.58, 9.96, 2.18, 1.85, curtainMat, 0.01);
   // Wall clock on east wall next to dining table (matches kok-3.webp!)
   const clockMesh = new THREE.Mesh(
     new THREE.CircleGeometry(0.17, 24),

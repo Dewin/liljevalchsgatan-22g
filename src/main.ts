@@ -18,7 +18,6 @@ import { createApartmentTextures } from './scene/textures';
 import { AmbientAudio } from './systems/audio';
 import { ApartmentControls } from './systems/controls';
 import { HudController } from './ui/hud';
-import { RealPhotoTour } from './ui/realTour';
 
 const app = document.getElementById('app')!;
 
@@ -153,22 +152,9 @@ function toggleDoorById(id: string) {
   audio.playDoorClick();
 }
 
-const realTour = new RealPhotoTour(app, (node) => {
-  hud.setRoomName(node.room);
-  hud.drawMinimap(node.mapX, node.mapZ, node.yaw);
-  controls.teleportToLocal(node.mapX, node.mapZ);
-});
-
 const hud = new HudController(app, {
   onStart: () => {
     audio.unlock();
-    // Default to 1:1 Real-Photo Matterport tour so it looks 100% 1:1 like reality with zero lag!
-    realTour.setActive(true, 'hall-inre');
-  },
-  onToggleRealTour: () => {
-    const next = !realTour.active;
-    realTour.setActive(next);
-    return next;
   },
   onToggleLighting: () => {
     const next = lighting.mode === 'day' ? 'evening' : 'day';
@@ -180,7 +166,6 @@ const hud = new HudController(app, {
     return next;
   },
   onToggleView: () => {
-    if (realTour.active) realTour.setActive(false);
     const next = controls.mode === 'fps' ? 'dollhouse' : 'fps';
     controls.setMode(next);
     renderer.shadowMap.needsUpdate = true;
@@ -202,13 +187,8 @@ const hud = new HudController(app, {
     audio.setMuted(next);
     return next;
   },
-  onTeleportRoom: (x, z, lookAt, roomId) => {
-    if (realTour.active && roomId) {
-      realTour.goToClosestRoom(roomId);
-    } else {
-      if (realTour.active) realTour.setActive(false);
-      controls.teleportToLocal(x, z, lookAt);
-    }
+  onTeleportRoom: (x, z, lookAt) => {
+    controls.teleportToLocal(x, z, lookAt);
   },
 });
 
@@ -261,12 +241,6 @@ let frameCount = 0;
 function animate() {
   requestAnimationFrame(animate);
   if (document.hidden) return;
-
-  // In 1:1 Real-Photo Tour mode, skip WebGL rendering completely -> locked 120 FPS & zero GPU heat!
-  if (realTour.active) {
-    realTour.update();
-    return;
-  }
 
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
