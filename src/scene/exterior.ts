@@ -298,17 +298,17 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   });
 
   const treeSpots: [number, number, number, boolean][] = [
-    [-7.5, -1.5, 9.6, true],
-    [-11.5, 3.5, 10.4, true],
-    [-9.5, -7.2, 8.8, false],
-    [-16.5, -1.0, 10.8, true],
-    [-25.0, 1.0, 9.8, true],
-    [-35.0, -1.5, 10.2, false],
-    [-8.5, 10.5, 8.5, true],
-    [1.5, -9.5, 9.6, true],
-    [7.5, -10.8, 10.2, false],
-    [16.5, -3.5, 8.6, true],
-    [17.0, 4.5, 8.2, true],
+    [-14.5, -4.5, 9.2, true],
+    [-18.5, 5.5, 9.8, true],
+    [-15.5, -11.2, 8.8, false],
+    [-22.5, -1.0, 10.2, true],
+    [-30.0, 1.5, 9.8, true],
+    [-38.0, -2.5, 10.2, false],
+    [-14.5, 12.5, 8.5, true],
+    [1.5, -14.5, 9.2, true],
+    [9.5, -15.8, 9.6, false],
+    [18.5, -4.5, 8.6, true],
+    [18.0, 5.5, 8.2, true],
   ];
 
   const trunkGeo = new THREE.CylinderGeometry(0.14, 0.24, 1, 7);

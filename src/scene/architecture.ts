@@ -19,14 +19,12 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   const H = CEILING_HEIGHT;
   const WALL_OUTER = 0.2;
 
-  // Real Poly Haven photoscanned plaster PBR material on all apartment walls!
+  // Crisp bright Scandinavian matte-white painted walls (subtle plaster micro-normal ONLY — zero dirty concrete diffuse!)
   const whiteWallMat = new THREE.MeshStandardMaterial({
-    map: textures.pbrPlaster.map,
     normalMap: textures.pbrPlaster.normalMap,
-    normalScale: new THREE.Vector2(0.35, 0.35),
-    roughnessMap: textures.pbrPlaster.roughnessMap,
-    color: 0xf8f9fb,
-    roughness: 0.88,
+    normalScale: new THREE.Vector2(0.12, 0.12),
+    color: 0xf7f8fa,
+    roughness: 0.9,
   });
   const kitchenWallMat = new THREE.MeshStandardMaterial({
     map: textures.kitchenWallpaper,
@@ -207,10 +205,8 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     const frameThick = 0.055;
     const depth = 0.18;
     const sillMat = new THREE.MeshStandardMaterial({
-      map: textures.pbrMarble.map,
-      normalMap: textures.pbrMarble.normalMap,
-      roughnessMap: textures.pbrMarble.roughnessMap,
-      roughness: 0.22,
+      map: textures.carraraMarble,
+      roughness: 0.2,
     });
     const frameGroup = new THREE.Group();
     if (isXAligned) {
@@ -542,12 +538,10 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
 
   // ===================== CEILING =====================
   const ceilingMat = new THREE.MeshStandardMaterial({
-    map: textures.pbrPlaster.map,
     normalMap: textures.pbrPlaster.normalMap,
-    normalScale: new THREE.Vector2(0.18, 0.18),
-    roughnessMap: textures.pbrPlaster.roughnessMap,
-    color: 0xfbfcfd,
-    roughness: 0.92,
+    normalScale: new THREE.Vector2(0.08, 0.08),
+    color: 0xfafbfc,
+    roughness: 0.94,
     side: THREE.DoubleSide,
   });
   const mainCeiling = new THREE.Mesh(new THREE.PlaneGeometry(APARTMENT_WIDTH + 0.4, APARTMENT_DEPTH + 0.4), ceilingMat);

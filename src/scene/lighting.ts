@@ -101,14 +101,14 @@ export function createLighting(
       exterior.skyMat.color.setHex(0x88c0f0);
       exterior.backdropMats.forEach((m) => m.color.setHex(0xffffff));
 
-      hemi.color.setHex(0xf0f7ff);
-      hemi.groundColor.setHex(0x9e9588);
-      hemi.intensity = 0.72;
-      sun.color.setHex(0xfff2de);
-      sun.intensity = 2.35;
+      hemi.color.setHex(0xffffff);
+      hemi.groundColor.setHex(0xd6d2cc);
+      hemi.intensity = 1.15;
+      sun.color.setHex(0xfff6e8);
+      sun.intensity = 2.15;
       sun.position.set(-16, 17, 11);
 
-      roomLights.forEach((l) => (l.intensity = 0.65));
+      roomLights.forEach((l) => (l.intensity = 0.95));
       tvBlueLight.intensity = 0.7;
       candleLight.intensity = 0.35;
       saunaIrLight.intensity = 1.4;

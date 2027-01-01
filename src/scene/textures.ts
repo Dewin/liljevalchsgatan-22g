@@ -103,6 +103,9 @@ export interface ApartmentTextures {
   quiltedBedspread: THREE.Texture;
   checkeredBedspread: THREE.Texture;
   coffeeTableWood: THREE.Texture;
+  sofaGreyFabric: THREE.Texture;
+  carraraMarble: THREE.Texture;
+  ovenFrontReal: THREE.Texture;
 }
 
 export function createApartmentTextures(): ApartmentTextures {
@@ -273,5 +276,8 @@ export function createApartmentTextures(): ApartmentTextures {
     quiltedBedspread: loadTex('./textures/quilted-bedspread.webp', 2, 2),
     checkeredBedspread: loadTex('./textures/checkered-bedspread.webp', 2.5, 2),
     coffeeTableWood,
+    sofaGreyFabric: loadTex('./textures/sofa-grey-fabric.webp', 4, 4),
+    carraraMarble: loadTex('./textures/carrara-marble.webp', 2, 1),
+    ovenFrontReal: loadTex('./textures/oven-front-real.webp', 1, 1),
   };
 }

@@ -37,11 +37,11 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     clearcoatRoughness: 0.08,
   });
   const greyFabricMat = new THREE.MeshStandardMaterial({
-    map: textures.pbrLinen.map,
+    map: textures.sofaGreyFabric,
     normalMap: textures.pbrLinen.normalMap,
-    normalScale: new THREE.Vector2(0.75, 0.75),
+    normalScale: new THREE.Vector2(0.65, 0.65),
     roughnessMap: textures.pbrLinen.roughnessMap,
-    color: 0xa2aab3,
+    color: 0xd8dce0,
     roughness: 0.92,
   });
   const quiltedBedMat = new THREE.MeshStandardMaterial({
@@ -57,24 +57,23 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     roughness: 0.9,
   });
   const lightGreyFabricMat = new THREE.MeshStandardMaterial({
-    map: textures.pbrLinen.map,
+    map: textures.sofaGreyFabric,
     normalMap: textures.pbrLinen.normalMap,
-    roughnessMap: textures.pbrLinen.roughnessMap,
-    color: 0xd0d5dc,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    color: 0xedeff2,
     roughness: 0.9,
   });
   const darkGreyFabricMat = new THREE.MeshStandardMaterial({
-    map: textures.pbrLinen.map,
+    map: textures.sofaGreyFabric,
     normalMap: textures.pbrLinen.normalMap,
-    roughnessMap: textures.pbrLinen.roughnessMap,
-    color: 0x3b4048,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    color: 0x454a52,
     roughness: 0.88,
   });
   const pinkPillowMat = new THREE.MeshStandardMaterial({
-    map: textures.pbrLinen.map,
     normalMap: textures.pbrLinen.normalMap,
-    roughnessMap: textures.pbrLinen.roughnessMap,
-    color: 0xe6c3cf,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    color: 0xe8c5d1,
     roughness: 0.94,
   });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeef3f8, metalness: 0.96, roughness: 0.09 });
@@ -95,19 +94,16 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     metalness: 0.5,
   });
   const marbleMat = new THREE.MeshPhysicalMaterial({
-    map: textures.pbrMarble.map,
-    normalMap: textures.pbrMarble.normalMap,
-    normalScale: new THREE.Vector2(0.35, 0.35),
-    roughnessMap: textures.pbrMarble.roughnessMap,
+    map: textures.carraraMarble,
     roughness: 0.16,
     clearcoat: 0.55,
     clearcoatRoughness: 0.12,
   });
   const plantGreenMat = new THREE.MeshStandardMaterial({ color: 0x2f6333, roughness: 0.62 });
   const curtainMat = new THREE.MeshStandardMaterial({
-    map: textures.pbrLinen.map,
     normalMap: textures.pbrLinen.normalMap,
-    color: 0xebeff3,
+    normalScale: new THREE.Vector2(0.3, 0.3),
+    color: 0xf0f2f5,
     roughness: 0.92,
     side: THREE.DoubleSide,
   });
@@ -579,19 +575,14 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   group.add(oil1, oil2);
   addPlant(8.98, 0.92, 0.22, 0.45);
 
-  // Tall oven/micro unit with 3 silver rotary knobs & glowing clock display (exact match to kok-2.webp!)
+  // Tall oven/micro unit with REAL cropped photo front from kok-1.webp!
   rbox(0.64, CEILING_HEIGHT - 0.06, 0.62, 9.68, (CEILING_HEIGHT - 0.06) / 2, 0.32, whiteMat, 0.01, true);
-  rbox(0.56, 0.56, 0.035, 9.68, 1.18, 0.635, screenMat, 0.008);
-  box(0.46, 0.02, 0.035, 9.68, 1.4, 0.66, chromeMat);
-  for (const kx of [9.54, 9.68, 9.82]) {
-    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 10), chromeMat);
-    knob.rotation.x = Math.PI / 2;
-    knob.position.set(kx, 1.48, 0.655);
-    group.add(knob);
-  }
-  rbox(0.56, 0.38, 0.035, 9.68, 1.72, 0.635, screenMat, 0.008);
-  // Subtle glowing digital clock display on microwave
-  box(0.11, 0.025, 0.01, 9.68, 1.88, 0.655, new THREE.MeshBasicMaterial({ color: 0x93c5fd }));
+  const ovenFront = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.58, 0.98),
+    new THREE.MeshStandardMaterial({ map: textures.ovenFrontReal, roughness: 0.25, metalness: 0.45 })
+  );
+  ovenFront.position.set(9.68, 1.42, 0.635);
+  group.add(ovenFront);
 
   // Cooktop + angled black hood
   rbox(0.52, 0.02, 0.62, 7.26, 0.925, 1.15, screenMat, 0.004);

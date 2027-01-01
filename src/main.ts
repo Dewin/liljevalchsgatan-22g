@@ -75,6 +75,7 @@ const exterior = buildExterior(textures);
 const furniture = buildFurniture(textures);
 const stairwell = buildStairwell(textures);
 const markers = buildMarkers();
+markers.group.visible = false; // Hide floating arcade diamonds so the apartment looks clean and realistic
 
 const meshWorldGroup = new THREE.Group();
 meshWorldGroup.add(arch.group);
