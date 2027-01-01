@@ -71,8 +71,15 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     roughness: 0.08,
     metalness: 0.12,
   });
-  const doorWoodMat = new THREE.MeshStandardMaterial({ color: 0xfbfcfd, roughness: 0.38 });
-  const entranceDoorMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.52 });
+  const doorWoodMat = new THREE.MeshPhysicalMaterial({ color: 0xfbfcfd, roughness: 0.34, clearcoat: 0.15 });
+  const entranceDoorOuterMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrOak.map,
+    normalMap: textures.pbrOak.normalMap,
+    roughnessMap: textures.pbrOak.roughnessMap,
+    color: 0x7c5330,
+    roughness: 0.52,
+  });
+  const entranceDoorInnerMat = new THREE.MeshPhysicalMaterial({ color: 0xfafbfc, roughness: 0.32, clearcoat: 0.2 });
   const handleMat = new THREE.MeshStandardMaterial({ color: 0x181b20, metalness: 0.55, roughness: 0.3 }); // matte black handles from hall-2.webp!
 
   function addBox(
@@ -233,7 +240,7 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     style?: 'standard' | 'balcony' | 'sauna' | 'entrance';
     startOpen?: boolean;
   }) {
-    const doorH = 2.12;
+    const doorH = 2.1; // Verklig dörrhöjd 2.10 m
     const thick = 0.05;
     const pivot = new THREE.Group();
     pivot.position.set(opts.hingeX, 0, opts.hingeZ);
@@ -304,11 +311,22 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       handle.position.set(0.05, 1.02, (opts.width - 0.09) * opts.dir);
       leafGroup.add(handle);
     } else {
-      const mat = opts.style === 'entrance' ? entranceDoorMat : doorWoodMat;
       const geo =
         opts.axis === 'x'
           ? new THREE.BoxGeometry(opts.width, doorH, thick)
           : new THREE.BoxGeometry(thick, doorH, opts.width);
+      // Entrance door: white painted on the apartment interior (-Z), warm oak wood on the stairwell exterior (+Z)!
+      const mat =
+        opts.style === 'entrance'
+          ? [
+              entranceDoorOuterMat,
+              entranceDoorOuterMat,
+              entranceDoorOuterMat,
+              entranceDoorOuterMat,
+              entranceDoorOuterMat, // +Z (trapphus)
+              entranceDoorInnerMat, // -Z (vitmålad insida i hallen!)
+            ]
+          : doorWoodMat;
       const panel = new THREE.Mesh(geo, mat);
       panel.position.set(opts.axis === 'x' ? offset : 0, doorH / 2, opts.axis === 'z' ? offset : 0);
       panel.castShadow = true;

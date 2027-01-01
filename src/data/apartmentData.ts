@@ -2,9 +2,9 @@ import { PhotoViewpoint, RoomDefinition } from '../types';
 
 export const APARTMENT_WIDTH = 10.05;
 export const APARTMENT_DEPTH = 6.45;
-export const CEILING_HEIGHT = 2.68; // 1950-tals takhöjd
-export const WORLD_SCALE_XZ = 1.14; // +14% rymd
-export const FLOOR_LEVEL_HEIGHT = 6.4; // Våning 3 (översta våningen!) = 2 våningar (2 × 3.2m) ovan mark
+export const CEILING_HEIGHT = 2.5; // Verklig takhöjd 2.50 m
+export const WORLD_SCALE_XZ = 1.0; // Exakt 1:1 skala efter planritningens mått
+export const FLOOR_LEVEL_HEIGHT = 6.4; // Våning 3 (översta våningen)
 
 export const ROOMS: RoomDefinition[] = [
   {

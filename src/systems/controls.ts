@@ -9,9 +9,9 @@ export class ApartmentControls {
   public pitch = -0.02;
 
   private readonly S = WORLD_SCALE_XZ;
-  private readonly eyeHeight = 1.46;
-  private readonly playerRadius = 0.22;
-  private readonly moveSpeed = 2.8;
+  private readonly eyeHeight = 1.7; // Verklig ögonhöjd 1.70 m
+  private readonly playerRadius = 0.21;
+  private readonly moveSpeed = 2.6;
   private readonly gravity = -19.5;
   private readonly jumpSpeed = 5.8;
   private readonly maxStepUp = 0.28;
@@ -20,7 +20,7 @@ export class ApartmentControls {
   private velY = 0;
   private isGrounded = true;
 
-  public playerPos = new THREE.Vector3(5.68 * WORLD_SCALE_XZ, 1.46, 5.25 * WORLD_SCALE_XZ);
+  public playerPos = new THREE.Vector3(5.68 * WORLD_SCALE_XZ, 1.7, 5.25 * WORLD_SCALE_XZ);
 
   // Dollhouse orbit state
   private orbitTarget = new THREE.Vector3((APARTMENT_WIDTH / 2) * WORLD_SCALE_XZ, 0.5, (APARTMENT_DEPTH / 2) * WORLD_SCALE_XZ);

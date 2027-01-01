@@ -23,7 +23,13 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
 
   // ===================== REAL POLY HAVEN PHOTOSCANNED PBR MATERIALS =====================
   const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf7f8fa, roughness: 0.34, metalness: 0.02 });
-  const glossyWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.09, metalness: 0.08 });
+  const glossyWhiteMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    roughness: 0.08,
+    metalness: 0.05,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.08,
+  });
   const greyFabricMat = new THREE.MeshStandardMaterial({
     map: textures.pbrLinen.map,
     normalMap: textures.pbrLinen.normalMap,
@@ -86,13 +92,14 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     roughness: 0.06,
     metalness: 0.5,
   });
-  const marbleMat = new THREE.MeshStandardMaterial({
+  const marbleMat = new THREE.MeshPhysicalMaterial({
     map: textures.pbrMarble.map,
     normalMap: textures.pbrMarble.normalMap,
     normalScale: new THREE.Vector2(0.35, 0.35),
     roughnessMap: textures.pbrMarble.roughnessMap,
     roughness: 0.16,
-    metalness: 0.06,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.12,
   });
   const plantGreenMat = new THREE.MeshStandardMaterial({ color: 0x2f6333, roughness: 0.62 });
   const curtainMat = new THREE.MeshStandardMaterial({
@@ -714,35 +721,35 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addPlant(0.12, 0.87, 5.5, 0.45);
 
   // =========================================================================
-  // 4. SOVRUM HÖGER (x: 6.85..10.05, z: 3.35..6.45) — FIXED BED & REAL MIRROR RIGHT NEXT TO DOOR!
+  // 4. SOVRUM HÖGER (x: 6.85..10.05, z: 3.35..6.45)
+  //    Spegelskjutdörrar på VÄNSTER vägg (z = 3.41, sett från dörren mot fönstret), 3D-knut på höger vägg (z = 6.43)!
   // =========================================================================
   const knotPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(3.08, CEILING_HEIGHT - 0.04),
     new THREE.MeshStandardMaterial({ map: textures.knotMural, roughness: 0.72 })
   );
-  knotPlane.position.set(8.48, CEILING_HEIGHT / 2, 6.43);
+  knotPlane.position.set(8.48, CEILING_HEIGHT / 2, 6.41);
   knotPlane.rotation.y = Math.PI;
   group.add(knotPlane);
 
-  // Sliding Mirror Wardrobe RIGHT NEXT TO THE DOORWAY (z: 4.38..6.34) — fast HDRI chrome mirror (NO laggy Reflector!)
-  rbox(0.54, CEILING_HEIGHT - 0.08, 1.94, 7.19, (CEILING_HEIGHT - 0.08) / 2, 5.36, whiteMat, 0.01, true);
-  box(0.02, CEILING_HEIGHT - 0.16, 0.92, 7.475, (CEILING_HEIGHT - 0.08) / 2, 4.88, mirrorMat);
-  box(0.02, CEILING_HEIGHT - 0.16, 0.92, 7.475, (CEILING_HEIGHT - 0.08) / 2, 5.84, mirrorMat);
-  box(0.03, CEILING_HEIGHT - 0.1, 0.035, 7.485, (CEILING_HEIGHT - 0.08) / 2, 5.36, chromeMat);
-  box(0.03, CEILING_HEIGHT - 0.1, 0.03, 7.485, (CEILING_HEIGHT - 0.08) / 2, 4.41, chromeMat);
-  box(0.03, CEILING_HEIGHT - 0.1, 0.03, 7.485, (CEILING_HEIGHT - 0.08) / 2, 6.31, chromeMat);
+  // Sliding Mirror Wardrobe on LEFT wall (z = 3.41, x: 7.05..8.85, directly to the left when entering!)
+  rbox(1.82, CEILING_HEIGHT - 0.06, 0.54, 7.96, (CEILING_HEIGHT - 0.06) / 2, 3.68, whiteMat, 0.01, true);
+  box(0.88, CEILING_HEIGHT - 0.14, 0.02, 7.51, (CEILING_HEIGHT - 0.06) / 2, 3.96, mirrorMat);
+  box(0.88, CEILING_HEIGHT - 0.14, 0.02, 8.41, (CEILING_HEIGHT - 0.06) / 2, 3.96, mirrorMat);
+  box(0.03, CEILING_HEIGHT - 0.08, 0.035, 7.96, (CEILING_HEIGHT - 0.06) / 2, 3.965, chromeMat);
+  box(0.03, CEILING_HEIGHT - 0.08, 0.03, 7.06, (CEILING_HEIGHT - 0.06) / 2, 3.965, chromeMat);
+  box(0.03, CEILING_HEIGHT - 0.08, 0.03, 8.86, (CEILING_HEIGHT - 0.06) / 2, 3.965, chromeMat);
 
-  // FIXED BED POSITION (matches 87a2a005 & c0a4ce45): Head against the WINDOW wall (x = 9.95), running along X!
-  addSoftShadow(2.15, 1.65, 8.95, 4.22);
-  rbox(2.02, 0.46, 1.52, 8.95, 0.23, 4.22, checkeredBedMat, 0.055, true);
-  // Pillows lined up right under the window (x = 9.76)
-  rbox(0.22, 0.24, 0.42, 9.76, 0.56, 3.74, pinkPillowMat, 0.055);
-  rbox(0.22, 0.24, 0.42, 9.76, 0.56, 4.22, darkGreyFabricMat, 0.055);
+  // Bed against the window wall (x = 9.95) in the clear zone opposite the mirror wardrobe
+  addSoftShadow(2.15, 1.65, 8.95, 5.18);
+  rbox(2.02, 0.46, 1.52, 8.95, 0.23, 5.18, checkeredBedMat, 0.055, true);
   rbox(0.22, 0.24, 0.42, 9.76, 0.56, 4.7, pinkPillowMat, 0.055);
+  rbox(0.22, 0.24, 0.42, 9.76, 0.56, 5.18, darkGreyFabricMat, 0.055);
+  rbox(0.22, 0.24, 0.42, 9.76, 0.56, 5.66, pinkPillowMat, 0.055);
 
-  // Story props matching fd5955e5 (potted floor plant + purple suitcase near knot wall)
-  addPlant(8.15, 0, 6.12, 0.72);
-  rbox(0.42, 0.62, 0.24, 7.75, 0.31, 6.2, new THREE.MeshStandardMaterial({ color: 0x3b234a, roughness: 0.65 }), 0.03);
+  // Story props (potted floor plant + purple suitcase near knot wall)
+  addPlant(7.55, 0, 6.1, 0.72);
+  rbox(0.42, 0.62, 0.24, 7.15, 0.31, 6.18, new THREE.MeshStandardMaterial({ color: 0x3b234a, roughness: 0.65 }), 0.03);
 
   const domeLamp = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.24, 20), glossyWhiteMat);
   domeLamp.position.set(8.55, CEILING_HEIGHT - 0.45, 4.95);

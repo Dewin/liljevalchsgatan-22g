@@ -26,8 +26,8 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'hi
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
-// Huge GPU speedup: only re-render shadow map when a door moves or lighting changes!
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// Huge GPU speedup: only re-render 2048x2048 PCFSoftShadowMap when a door moves or lighting changes!
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
