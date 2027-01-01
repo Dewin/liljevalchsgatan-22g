@@ -4,6 +4,7 @@ import { LightingMode, MemoryNote, PhotoViewpoint, ViewMode } from '../types';
 
 export interface HudCallbacks {
   onStart: () => void;
+  onToggleSplat: () => boolean;
   onToggleLighting: () => LightingMode;
   onToggleView: () => ViewMode;
   onToggleQuality: () => boolean;
@@ -60,6 +61,7 @@ export class HudController {
           <span style="opacity:0.6;font-size:12px;">• Liljevalchsgatan 22G</span>
         </div>
         <div class="hud-actions">
+          <button class="hud-btn active" id="btn-splat" title="Växla mellan riktig 3D Gaussian Splat (1:1 Vardagsrum) och hela 3D-lägenheten">✨ 3D Splat (1:1)</button>
           <button class="hud-btn" id="btn-lighting">☀️ Dagsljus</button>
           <button class="hud-btn" id="btn-view">🏠 Dockskåp</button>
           <button class="hud-btn" id="btn-quality" title="Växla mellan 60 FPS och tung GTAO/Bloom-grafik">⚡ 60 FPS</button>
@@ -133,6 +135,13 @@ export class HudController {
     ui.querySelector('#btn-start')!.addEventListener('click', () => {
       welcome.classList.add('hidden');
       this.cb.onStart();
+    });
+
+    const btnSplat = ui.querySelector('#btn-splat')!;
+    btnSplat.addEventListener('click', () => {
+      const on = this.cb.onToggleSplat();
+      btnSplat.textContent = on ? '✨ 3D Splat (1:1)' : '🏠 3D-lägenhet';
+      btnSplat.classList.toggle('active', on);
     });
 
     const btnLight = ui.querySelector('#btn-lighting')!;

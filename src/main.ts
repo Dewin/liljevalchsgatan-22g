@@ -4,7 +4,6 @@ import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { getRoomAt, WORLD_SCALE_XZ } from './data/apartmentData';
@@ -13,6 +12,7 @@ import { buildExterior } from './scene/exterior';
 import { buildFurniture } from './scene/furniture';
 import { createLighting } from './scene/lighting';
 import { buildMarkers } from './scene/markers';
+import { createSplatRoom } from './scene/splatRoom';
 import { buildStairwell } from './scene/stairwell';
 import { createApartmentTextures } from './scene/textures';
 import { AmbientAudio } from './systems/audio';
@@ -105,25 +105,6 @@ function ensureComposer() {
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
 
-  const gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
-  gtaoPass.output = GTAOPass.OUTPUT.Default;
-  gtaoPass.updateGtaoMaterial({
-    radius: 0.4,
-    distanceExponent: 1.8,
-    thickness: 1.1,
-    scale: 1.0,
-    samples: 8,
-  });
-  gtaoPass.updatePdMaterial({
-    lumaPhi: 10,
-    depthPhi: 2,
-    normalPhi: 3,
-    radius: 3,
-    rings: 2,
-    samples: 8,
-  });
-  composer.addPass(gtaoPass);
-
   bloomPass = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
     lighting.mode === 'evening' ? 0.25 : 0.14,
@@ -152,9 +133,22 @@ function toggleDoorById(id: string) {
   audio.playDoorClick();
 }
 
+const splatRoom = createSplatRoom(renderer, renderer.domElement, (status) => {
+  hud.setPrompt(status);
+});
+
 const hud = new HudController(app, {
   onStart: () => {
     audio.unlock();
+    // Start directly inside the real 1:1 3D Gaussian Splat of Vardagsrummet!
+    splatRoom.setActive(true);
+    hud.setRoomName('Vardagsrum (3D Gaussian Splat 1:1)');
+  },
+  onToggleSplat: () => {
+    const next = !splatRoom.active;
+    splatRoom.setActive(next);
+    if (next) hud.setRoomName('Vardagsrum (3D Gaussian Splat 1:1)');
+    return next;
   },
   onToggleLighting: () => {
     const next = lighting.mode === 'day' ? 'evening' : 'day';
@@ -233,6 +227,7 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
   composer?.setSize(w, h);
+  splatRoom.resize(w, h);
 });
 
 const clock = new THREE.Clock();
@@ -243,6 +238,11 @@ function animate() {
   if (document.hidden) return;
 
   const dt = Math.min(clock.getDelta(), 0.05);
+  if (splatRoom.active) {
+    splatRoom.update(dt);
+    splatRoom.render(renderer);
+    return;
+  }
   const elapsed = clock.elapsedTime;
   frameCount++;
 
