@@ -121,6 +121,7 @@ export interface ApartmentTextures {
   bathVanityFront: THREE.Texture;
   floorDrain: THREE.Texture;
   doormatTex: THREE.Texture;
+  tvLondonReal: THREE.Texture;
 }
 
 export function createApartmentTextures(): ApartmentTextures {
@@ -454,5 +455,6 @@ export function createApartmentTextures(): ApartmentTextures {
     bathVanityFront,
     floorDrain,
     doormatTex,
+    tvLondonReal: loadTex('./textures/tv-london-real.webp', 1, 1),
   };
 }

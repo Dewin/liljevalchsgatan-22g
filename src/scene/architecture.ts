@@ -19,11 +19,11 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   const H = CEILING_HEIGHT;
   const WALL_OUTER = 0.2;
 
-  // Crisp bright Scandinavian matte-white painted walls (subtle plaster micro-normal ONLY — zero dirty concrete diffuse!)
+  // Warm Scandinavian matte off-white painted walls (subtle plaster micro-normal, balanced daylight contrast!)
   const whiteWallMat = new THREE.MeshStandardMaterial({
     normalMap: textures.pbrPlaster.normalMap,
-    normalScale: new THREE.Vector2(0.12, 0.12),
-    color: 0xf7f8fa,
+    normalScale: new THREE.Vector2(0.14, 0.14),
+    color: 0xf0efec,
     roughness: 0.9,
   });
   const kitchenWallMat = new THREE.MeshStandardMaterial({
@@ -204,9 +204,12 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
 
     const frameThick = 0.055;
     const depth = 0.18;
+    // Authentic dark polished Swedish stone window sills (matches real living room photo!)
     const sillMat = new THREE.MeshStandardMaterial({
       map: textures.carraraMarble,
-      roughness: 0.2,
+      color: 0x3b3532,
+      roughness: 0.24,
+      metalness: 0.08,
     });
     const frameGroup = new THREE.Group();
     if (isXAligned) {
@@ -401,7 +404,7 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   }
 
   // ===================== HIGH-RES PBR FLOORS (ZERO OVERLAP = ZERO Z-FIGHTING!) =====================
-  // 1. Vardagsrum (x: 0..5.20, z: 0..3.75)
+  // 1. Vardagsrum (x: 0..5.20, z: 0..3.75) — authentic medium cool-grey rectangular laminate tiles
   addFloor(
     0,
     0,
@@ -410,10 +413,11 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     new THREE.MeshStandardMaterial({
       map: textures.livingFloor,
       normalMap: textures.livingFloorNormal,
-      normalScale: new THREE.Vector2(0.55, 0.55),
+      normalScale: new THREE.Vector2(0.6, 0.6),
       roughnessMap: textures.livingFloorRough,
-      roughness: 0.55,
-      metalness: 0.05,
+      color: 0xc2c6cc,
+      roughness: 0.42,
+      metalness: 0.06,
     })
   );
   // 2. Hall dark slate floor — split into two non-overlapping zones so it NEVER overlaps Vardagsrum!

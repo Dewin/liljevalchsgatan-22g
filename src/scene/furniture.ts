@@ -523,36 +523,88 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     addBulb(endX, endY, endZ, 0.052, 0xfff8eb);
   }
 
-  // Exact Glossy White TV Bench with 2 Blue-LED Glass Niches + Curved Silver TV Stand + Round Glowing Blue Orb Speaker (vardagsrum-2.webp!)
+  // Exact Glossy White TV Bench + 2 Tall Black Tower Speakers + Corner Subwoofer + Curved Silver Samsung TV (real London photo!)
   addSoftShadow(2.15, 0.56, 1.95, 3.44);
-  rbox(1.98, 0.14, 0.44, 1.95, 0.08, 3.44, glossyWhiteMat, 0.015, true); // lower drawer deck
-  rbox(1.98, 0.06, 0.44, 1.95, 0.39, 3.44, glossyWhiteMat, 0.012); // top deck
-  rbox(0.08, 0.26, 0.42, 1.0, 0.25, 3.44, glossyWhiteMat, 0.01); // left side wall
-  rbox(0.08, 0.26, 0.42, 2.9, 0.25, 3.44, glossyWhiteMat, 0.01); // right side wall
-  rbox(0.06, 0.26, 0.4, 1.95, 0.25, 3.44, glossyWhiteMat, 0.008); // center divider
-  // Two glowing blue LED back-lit glass shelves inside the TV bench!
-  box(0.86, 0.06, 0.03, 1.47, 0.26, 3.24, tvLedMat);
-  box(0.86, 0.06, 0.03, 2.43, 0.26, 3.24, tvLedMat);
-  // Iconic round white/blue LED speaker orb on far-left corner of TV bench (vardagsrum-2.webp!)
-  const orbShell = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), glossyWhiteMat);
-  orbShell.position.set(1.12, 0.51, 3.42);
-  const orbGlow = new THREE.Mesh(new THREE.CircleGeometry(0.065, 14), tvLedMat);
-  orbGlow.position.set(1.12, 0.51, 3.32);
-  orbGlow.rotation.y = Math.PI;
-  group.add(orbShell, orbGlow);
-  // Curved silver Samsung TV stand + ultra-thin TV
-  const tvStandCurve = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.016, 8, 20, Math.PI * 0.72), chromeMat);
+  // Bottom glossy white plinth + two wide center drawer fronts + recessed dark seams
+  rbox(1.96, 0.16, 0.44, 1.95, 0.10, 3.44, glossyWhiteMat, 0.012, true);
+  rbox(1.96, 0.055, 0.44, 1.95, 0.37, 3.44, glossyWhiteMat, 0.01);
+  // Center drawer section (x: 1.38..2.52) with subtle shadow divider
+  rbox(1.12, 0.18, 0.42, 1.95, 0.26, 3.44, glossyWhiteMat, 0.008);
+  box(0.012, 0.32, 0.01, 1.95, 0.20, 3.218, seamMat);
+  box(1.94, 0.01, 0.01, 1.95, 0.185, 3.218, seamMat);
+  // Open glass-sided end shelves with blue LED glow on left & right ends
+  box(0.36, 0.035, 0.03, 1.18, 0.25, 3.24, tvLedMat);
+  box(0.36, 0.035, 0.03, 2.72, 0.25, 3.24, tvLedMat);
+  const shelfGlassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xdbeafe,
+    transparent: true,
+    opacity: 0.32,
+    roughness: 0.06,
+    metalness: 0.15,
+  });
+  box(0.38, 0.012, 0.38, 1.18, 0.26, 3.44, shelfGlassMat);
+  box(0.38, 0.012, 0.38, 2.72, 0.26, 3.44, shelfGlassMat);
+
+  // Two tall sleek matte-black floorstanding tower speakers flanking the TV bench (exact match to user photo!)
+  for (const spx of [0.82, 3.08]) {
+    addSoftShadow(0.34, 0.34, spx, 3.46);
+    rbox(0.26, 0.025, 0.26, spx, 0.015, 3.46, blackMetalMat, 0.006, true); // square base
+    rbox(0.095, 1.08, 0.075, spx, 0.56, 3.48, blackMetalMat, 0.012); // tall slim speaker column
+    // Subtle dark speaker grille front face
+    box(0.075, 0.96, 0.008, spx, 0.58, 3.44, darkGreyFabricMat);
+  }
+  // Black subwoofer in the corner next to the balcony-side tower speaker (exact match to user photo!)
+  addSoftShadow(0.42, 0.42, 0.44, 3.48);
+  rbox(0.36, 0.42, 0.36, 0.44, 0.21, 3.48, blackMetalMat, 0.015, true);
+  rbox(0.34, 0.025, 0.34, 0.44, 0.425, 3.48, darkGreyFabricMat, 0.008); // soft cloth mat on top
+
+  // Small white pillar candle in a gold wire hoop + remote on hall-side end of TV bench (from user photo!)
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.22 });
+  const candleHoop = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.005, 8, 20), goldMat);
+  candleHoop.position.set(2.74, 0.47, 3.42);
+  candleHoop.rotation.y = 0.35;
+  const tvCandle = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.07, 12), glossyWhiteMat);
+  tvCandle.position.set(2.74, 0.435, 3.42);
+  group.add(candleHoop, tvCandle);
+  rbox(0.14, 0.014, 0.045, 2.52, 0.405, 3.36, blackMetalMat, 0.004); // TV remote
+
+  // Curved silver Samsung TV stand + ultra-thin TV with REAL cropped London St. Paul's screen!
+  const tvStandCurve = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.015, 8, 24, Math.PI * 0.72), chromeMat);
   tvStandCurve.rotation.x = Math.PI / 2;
   tvStandCurve.rotation.z = Math.PI * 0.14;
-  tvStandCurve.position.set(1.95, 0.44, 3.55);
+  tvStandCurve.position.set(1.95, 0.42, 3.55);
   group.add(tvStandCurve);
-  rbox(1.4, 0.8, 0.035, 1.95, 0.87, 3.48, blackMetalMat, 0.008);
-  const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.76), screenMat);
-  tvScreen.position.set(1.95, 0.87, 3.461);
+  rbox(1.36, 0.78, 0.032, 1.95, 0.84, 3.48, blackMetalMat, 0.006);
+  const tvScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.32, 0.74),
+    new THREE.MeshStandardMaterial({
+      map: textures.tvLondonReal,
+      emissiveMap: textures.tvLondonReal,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.35,
+      roughness: 0.12,
+      metalness: 0.25,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    })
+  );
+  tvScreen.position.set(1.95, 0.84, 3.46);
   tvScreen.rotation.y = Math.PI;
   group.add(tvScreen);
 
-  addPlant(0.36, 0, 3.35, 1.75);
+  // Subtle white Swedish wall electrical outlets (vägguttag) near baseboards in Vardagsrum
+  for (const [ox, oz, orot] of [
+    [0.018, 3.42, Math.PI / 2],
+    [2.48, 0.018, 0],
+    [4.88, 0.018, 0],
+  ]) {
+    const outlet = new THREE.Mesh(new RoundedBoxGeometry(0.085, 0.085, 0.016, 2, 0.004), glossyWhiteMat);
+    outlet.position.set(ox, 0.2, oz);
+    outlet.rotation.y = orot;
+    group.add(outlet);
+  }
+
+  addPlant(0.32, 0, 2.92, 1.45);
   addStandingDeskSetup(4.05, 0.46);
   addErgonomicOfficeChair(4.05, 1.08, 0.18);
 
