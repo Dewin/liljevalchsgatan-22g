@@ -400,7 +400,8 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     });
   }
 
-  // ===================== HIGH-RES PBR FLOORS =====================
+  // ===================== HIGH-RES PBR FLOORS (ZERO OVERLAP = ZERO Z-FIGHTING!) =====================
+  // 1. Vardagsrum (x: 0..5.20, z: 0..3.75)
   addFloor(
     0,
     0,
@@ -415,23 +416,21 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       metalness: 0.05,
     })
   );
-  // Hall dark slate floor + black square entrance tile zone with chrome transition strip (matches hall-1.webp & hall-2.webp!)
-  addFloor(
-    4.0,
-    1.9,
-    6.9,
-    5.25,
-    new THREE.MeshStandardMaterial({
-      map: textures.hallFloor,
-      normalMap: textures.hallFloorNormal,
-      normalScale: new THREE.Vector2(0.65, 0.65),
-      roughness: 0.45,
-    })
-  );
+  // 2. Hall dark slate floor — split into two non-overlapping zones so it NEVER overlaps Vardagsrum!
+  const hallFloorMat = new THREE.MeshStandardMaterial({
+    map: textures.hallFloor,
+    normalMap: textures.hallFloorNormal,
+    normalScale: new THREE.Vector2(0.65, 0.65),
+    roughness: 0.45,
+  });
+  addFloor(5.2, 1.9, 6.9, 5.25, hallFloorMat);
+  addFloor(4.0, 3.75, 5.2, 5.2, hallFloorMat);
+
+  // 3. Entrance black square tile zone (x: 5.08..6.85, z: 5.25..6.45) — clean non-overlapping boundary!
   addFloor(
     5.08,
     5.25,
-    6.9,
+    6.85,
     6.45,
     new THREE.MeshStandardMaterial({
       map: textures.entranceBlackTile,
@@ -440,10 +439,8 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       roughnessMap: textures.kitchenFloorRough,
       roughness: 0.42,
       metalness: 0.08,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
     }),
-    0.015
+    0.002
   );
   // Chrome transition strip between dark slate hall and black entrance tiles
   const transStrip = new THREE.Mesh(
@@ -452,6 +449,7 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   );
   transStrip.position.set(5.96, 0.006, 5.25);
   group.add(transStrip);
+  // 4. Kök (x: 6.90..10.05, z: 0..3.35)
   addFloor(
     6.9,
     0,
@@ -466,7 +464,7 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       metalness: 0.08,
     })
   );
-  // Badrum real warm beige-tan square floor tiles (matches badrum-1.webp!)
+  // 5. Badrum warm beige-tan square floor tiles (x: 5.20..6.90, z: 0..1.90)
   addFloor(
     5.2,
     0,
@@ -478,8 +476,9 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       normalScale: new THREE.Vector2(0.55, 0.55),
       roughness: 0.44,
     }),
-    0.005
+    0.001
   );
+  // 6. Sovrum vänster (x: 0..4.00, z: 3.75..6.45)
   addFloor(
     0,
     3.75,
@@ -493,8 +492,9 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       roughness: 0.62,
     })
   );
+  // 7. Sovrum höger (x: 6.85..10.05, z: 3.35..6.45 — starts at 6.90 to never overlap Hall!)
   addFloor(
-    6.85,
+    6.9,
     3.35,
     10.05,
     6.45,
@@ -506,7 +506,8 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       roughness: 0.62,
     })
   );
-  addFloor(4.0, 5.2, 5.08, 6.45, saunaWallMat, 0.01);
+  // 8. Bastu floor (x: 4.00..5.08, z: 5.20..6.45)
+  addFloor(4.0, 5.2, 5.08, 6.45, saunaWallMat, 0.003);
   addFloor(
     -1.32,
     0.85,
@@ -605,8 +606,20 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   addBox(6.84, 2.8, 6.96, 3.4, 0, H, whiteWallMat);
 
   addBox(6.9, 3.29, 10.05, 3.41, 0, H, whiteWallMat);
-  const kSouthWall = new THREE.Mesh(new THREE.PlaneGeometry(3.08, H), kitchenWallMat);
-  kSouthWall.position.set(8.5, H / 2, 3.285);
+  const kSouthWall = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.08, H),
+    new THREE.MeshStandardMaterial({
+      map: textures.kitchenWallpaper,
+      normalMap: textures.kitchenWallpaperNormal,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughness: 0.78,
+      color: 0xf2f5f9,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    })
+  );
+  kSouthWall.position.set(8.5, H / 2, 3.27);
   kSouthWall.rotation.y = Math.PI;
   group.add(kSouthWall);
 
@@ -676,19 +689,23 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   coveE.position.set(6.82, H - 0.03, 4.15);
   group.add(coveN, coveW, coveE);
 
-  // Bathroom white tile overlays
-  const bathLeft = new THREE.Mesh(new THREE.PlaneGeometry(1.82, H), bathWallMat);
-  bathLeft.position.set(5.285, H / 2, 0.95);
+  // Bathroom white tile overlays (2cm offset + polygonOffset = zero Z-fighting!)
+  const bathOverlayMat = bathWallMat.clone();
+  bathOverlayMat.polygonOffset = true;
+  bathOverlayMat.polygonOffsetFactor = -2;
+  bathOverlayMat.polygonOffsetUnits = -2;
+  const bathLeft = new THREE.Mesh(new THREE.PlaneGeometry(1.82, H), bathOverlayMat);
+  bathLeft.position.set(5.29, H / 2, 0.95);
   bathLeft.rotation.y = Math.PI / 2;
   group.add(bathLeft);
 
-  const bathRight = new THREE.Mesh(new THREE.PlaneGeometry(1.82, H), bathWallMat);
-  bathRight.position.set(6.815, H / 2, 0.95);
+  const bathRight = new THREE.Mesh(new THREE.PlaneGeometry(1.82, H), bathOverlayMat);
+  bathRight.position.set(6.81, H / 2, 0.95);
   bathRight.rotation.y = -Math.PI / 2;
   group.add(bathRight);
 
-  const bathTop = new THREE.Mesh(new THREE.PlaneGeometry(1.58, H), bathWallMat);
-  bathTop.position.set(6.05, H / 2, 0.025);
+  const bathTop = new THREE.Mesh(new THREE.PlaneGeometry(1.58, H), bathOverlayMat);
+  bathTop.position.set(6.05, H / 2, 0.03);
   group.add(bathTop);
 
   // ===================== INTERACTIVE DOORS =====================

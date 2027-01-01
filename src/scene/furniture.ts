@@ -606,19 +606,31 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   rbox(0.64, CEILING_HEIGHT - 0.06, 0.62, 9.68, (CEILING_HEIGHT - 0.06) / 2, 0.32, whiteMat, 0.01, true);
   const ovenFront = new THREE.Mesh(
     new THREE.PlaneGeometry(0.58, 0.98),
-    new THREE.MeshStandardMaterial({ map: textures.ovenFrontReal, roughness: 0.25, metalness: 0.45 })
+    new THREE.MeshStandardMaterial({
+      map: textures.ovenFrontReal,
+      roughness: 0.25,
+      metalness: 0.45,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    })
   );
-  ovenFront.position.set(9.68, 1.42, 0.635);
+  ovenFront.position.set(9.68, 1.42, 0.642);
   group.add(ovenFront);
 
   // Cooktop with photorealistic black-glass induction zone markings + angled black hood
   rbox(0.52, 0.02, 0.62, 7.26, 0.925, 1.15, blackMetalMat, 0.004);
   const cooktopFace = new THREE.Mesh(
     new THREE.PlaneGeometry(0.5, 0.6),
-    new THREE.MeshStandardMaterial({ map: textures.cooktopTop, roughness: 0.1, metalness: 0.35 })
+    new THREE.MeshStandardMaterial({
+      map: textures.cooktopTop,
+      roughness: 0.1,
+      metalness: 0.35,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    })
   );
   cooktopFace.rotation.x = -Math.PI / 2;
-  cooktopFace.position.set(7.26, 0.937, 1.15);
+  cooktopFace.position.set(7.26, 0.942, 1.15);
   group.add(cooktopFace);
   const hood = new THREE.Mesh(new RoundedBoxGeometry(0.45, 0.52, 0.68, 2, 0.015), screenMat);
   hood.position.set(7.18, 1.72, 1.15);
@@ -651,10 +663,16 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   // Brushed stainless steel undermount kitchen sink with photorealistic top-down basin texture
   const sinkTop = new THREE.Mesh(
     new THREE.PlaneGeometry(0.56, 0.42),
-    new THREE.MeshStandardMaterial({ map: textures.kitchenSinkTop, roughness: 0.24, metalness: 0.72 })
+    new THREE.MeshStandardMaterial({
+      map: textures.kitchenSinkTop,
+      roughness: 0.24,
+      metalness: 0.72,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    })
   );
   sinkTop.rotation.x = -Math.PI / 2;
-  sinkTop.position.set(8.2, 0.924, 0.32);
+  sinkTop.position.set(8.2, 0.93, 0.32);
   group.add(sinkTop);
   box(0.028, 0.32, 0.028, 8.2, 1.08, 0.14, blackMetalMat);
   box(0.028, 0.028, 0.16, 8.2, 1.24, 0.21, blackMetalMat);
@@ -741,7 +759,7 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addSoftShadow(2.05, 2.2, 1.72, 5.34);
   rbox(1.88, 1.18, 0.14, 1.72, 0.62, 6.32, greyFabricMat, 0.04, true);
   const headboardFace = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 1.14), tuftedHeadboardMat);
-  headboardFace.position.set(1.72, 0.62, 6.245);
+  headboardFace.position.set(1.72, 0.62, 6.238);
   headboardFace.rotation.y = Math.PI;
   group.add(headboardFace);
   rbox(1.84, 0.48, 2.02, 1.72, 0.24, 5.32, quiltedBedMat, 0.055, true); // quilted bedspread
@@ -933,17 +951,27 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   rbox(0.42, 0.62, 0.68, 6.62, 0.56, 0.84, glossyWhiteMat, 0.015, true);
   const vanityTopFace = new THREE.Mesh(
     new THREE.PlaneGeometry(0.66, 0.4),
-    new THREE.MeshStandardMaterial({ map: textures.bathVanityTop, roughness: 0.14 })
+    new THREE.MeshStandardMaterial({
+      map: textures.bathVanityTop,
+      roughness: 0.14,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    })
   );
   vanityTopFace.rotation.x = -Math.PI / 2;
   vanityTopFace.rotation.z = Math.PI / 2;
-  vanityTopFace.position.set(6.62, 0.873, 0.84);
+  vanityTopFace.position.set(6.62, 0.878, 0.84);
   const vanityFrontFace = new THREE.Mesh(
     new THREE.PlaneGeometry(0.66, 0.58),
-    new THREE.MeshStandardMaterial({ map: textures.bathVanityFront, roughness: 0.18 })
+    new THREE.MeshStandardMaterial({
+      map: textures.bathVanityFront,
+      roughness: 0.18,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    })
   );
   vanityFrontFace.rotation.y = -Math.PI / 2;
-  vanityFrontFace.position.set(6.405, 0.56, 0.84);
+  vanityFrontFace.position.set(6.398, 0.56, 0.84);
   group.add(vanityTopFace, vanityFrontFace);
   box(0.025, 0.16, 0.025, 6.72, 0.94, 0.84, blackMetalMat);
   box(0.09, 0.025, 0.025, 6.68, 1.0, 0.84, blackMetalMat);

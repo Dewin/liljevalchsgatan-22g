@@ -35,7 +35,7 @@ renderer.toneMappingExposure = 1.0;
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.16, 160);
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.22, 125);
 
 // Real HDRI Environment & Sky (Poly Haven 1K .hdr pre-filtered once via PMREM -> 0ms frame cost!)
 const pmrem = new THREE.PMREMGenerator(renderer);
