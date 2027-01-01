@@ -756,17 +756,17 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   box(0.38, 0.012, 0.38, 2.72, 0.26, 3.44, shelfGlassMat);
 
   // Two tall sleek matte-black floorstanding tower speakers flanking the TV bench (exact match to user photo!)
-  for (const spx of [0.82, 3.08]) {
+  for (const spx of [0.90, 3.04]) {
     addSoftShadow(0.34, 0.34, spx, 3.46);
     rbox(0.26, 0.025, 0.26, spx, 0.015, 3.46, blackMetalMat, 0.006, true); // square base
     rbox(0.095, 1.08, 0.075, spx, 0.56, 3.48, blackMetalMat, 0.012); // tall slim speaker column
     // Subtle dark speaker grille front face
     box(0.075, 0.96, 0.008, spx, 0.58, 3.44, darkGreyFabricMat);
   }
-  // Black subwoofer in the corner next to the balcony-side tower speaker (exact match to user photo!)
-  addSoftShadow(0.42, 0.42, 0.44, 3.48);
-  rbox(0.36, 0.42, 0.36, 0.44, 0.21, 3.48, blackMetalMat, 0.015, true);
-  rbox(0.34, 0.025, 0.34, 0.44, 0.425, 3.48, darkGreyFabricMat, 0.008); // soft cloth mat on top
+  // Black subwoofer tucked between balcony corner plant and tower speaker
+  addSoftShadow(0.42, 0.42, 0.56, 3.48);
+  rbox(0.34, 0.42, 0.34, 0.56, 0.21, 3.48, blackMetalMat, 0.015, true);
+  rbox(0.32, 0.025, 0.32, 0.56, 0.425, 3.48, darkGreyFabricMat, 0.008); // soft cloth mat on top
 
   // Small white pillar candle in a gold wire hoop + remote on hall-side end of TV bench (from user photo!)
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.22 });
@@ -814,7 +814,8 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     group.add(outlet);
   }
 
-  addPlant(0.32, 0, 2.92, 1.45);
+  // Tall floor plant tucked cleanly in the corner past the balcony door (z = 3.46 > door end 3.22!)
+  addPlant(0.22, 0, 3.46, 1.35);
   // Real potted windowsill plants in Vardagsrum (matches vardagsrum-1.webp!)
   addPlant(0.06, 0.87, 1.38, 0.48);
   addPlant(0.06, 0.87, 1.76, 0.54);
