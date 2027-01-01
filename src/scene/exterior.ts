@@ -159,9 +159,9 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   lowerBalcony.position.set(-0.68, -3.2 + 0.44, 2.15);
   group.add(lowerBalcony);
 
-  // Own building lower 2 floors
+  // Own building lower 2 floors (kept 2cm behind stairwell wall zMin = 6.65 so brick never Z-fights into stairwell!)
   const lowerBuilding = new THREE.Mesh(
-    new THREE.BoxGeometry(APARTMENT_WIDTH + 0.5, FLOOR_LEVEL_HEIGHT, APARTMENT_DEPTH + 0.5),
+    new THREE.BoxGeometry(APARTMENT_WIDTH + 0.44, FLOOR_LEVEL_HEIGHT, APARTMENT_DEPTH + 0.36),
     brickMat
   );
   lowerBuilding.position.set(cx, -FLOOR_LEVEL_HEIGHT / 2 - 0.05, cz);

@@ -173,13 +173,13 @@ export function buildStairwell(textures: ApartmentTextures): StairwellResult {
   // Left wall when walking up (z = 9.65, x: 4.95..9.45 — LEFT neighbor door!)
   addWall(xFront, zMax, xBack + 0.16, zMax + 0.16, botY, topY, wallMat);
 
-  // Right wall when walking up (z = 6.45..6.65, along the apartment exterior wall — YOUR door at x: 5.22..6.12!)
-  addWall(xFront, zMin - 0.2, xBack + 0.16, zMin, botY, -0.02, wallMat);
-  addWall(xFront, zMin - 0.2, 5.22, zMin, -0.02, topY, wallMat);
-  addWall(6.12, zMin - 0.2, xBack + 0.16, zMin, -0.02, topY, wallMat);
-  // Ochre plaster overlay above YOUR door transom on the stairwell side
+  // Right wall when walking up (z = 6.65..6.675, cleanly 2.5cm in front of apartment outer wall z=6.45..6.65 -> ZERO Z-fighting!)
+  addWall(xFront, zMin - 0.16, xBack + 0.16, zMin + 0.025, botY, -0.02, wallMat);
+  addWall(xFront, zMin + 0.005, 5.22, zMin + 0.025, -0.02, topY, wallMat);
+  addWall(6.12, zMin + 0.005, xBack + 0.16, zMin + 0.025, -0.02, topY, wallMat);
+  // Ochre plaster overlay above YOUR door transom on the stairwell side (flush with zMin + 0.026)
   const transomOchre = new THREE.Mesh(new THREE.PlaneGeometry(0.94, topY - 2.12), wallMat);
-  transomOchre.position.set(5.67, (topY + 2.12) / 2, zMin + 0.005);
+  transomOchre.position.set(5.67, (topY + 2.12) / 2, zMin + 0.027);
   group.add(transomOchre);
 
   // Back wall (x = 9.45) with tall stairwell windows
@@ -302,7 +302,8 @@ export function buildStairwell(textures: ApartmentTextures): StairwellResult {
       new THREE.PlaneGeometry(0.55, 0.28),
       new THREE.MeshBasicMaterial({ map: createFloorSign(label) })
     );
-    sign.position.set(xLandingEnd - 0.1, fy + 1.78, zMin + 0.02);
+    // Positioned cleanly on the ochre wall to the right of the doorway (x: 6.20..6.75, never overlapping the door!)
+    sign.position.set(6.48, fy + 1.78, zMin + 0.036);
     group.add(sign);
 
     // Warm diamond-shaped ceiling lamp on the burgundy-red middle wall (matches trapphus-2.webp!)
@@ -324,7 +325,7 @@ export function buildStairwell(textures: ApartmentTextures): StairwellResult {
       addClosedNeighborDoor(5.65, fy, zMax - 0.02, Math.PI);
       // 3. RIGHT door on the right wall (z = zMin, facing +Z): on Floor 3 this is YOUR real 22G door!
       if (fy < 0) {
-        addClosedNeighborDoor(5.67, fy, zMin + 0.02, 0);
+        addClosedNeighborDoor(5.67, fy, zMin + 0.04, 0);
       }
     }
   }
