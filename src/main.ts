@@ -83,9 +83,8 @@ meshWorldGroup.add(exterior.group);
 meshWorldGroup.add(furniture.group);
 meshWorldGroup.add(stairwell.group);
 meshWorldGroup.add(markers.group);
-// Hidden while in 3D Splat (1:1) mode so zero "Paint" walls/furniture poke through the photorealistic splats!
-// (Their invisible colliders & stairwell floor surfaces remain 100% active for full walkable floor collision!)
-meshWorldGroup.visible = false;
+// Default to the 3D apartment mesh world with accurate room textures
+meshWorldGroup.visible = true;
 worldRoot.add(meshWorldGroup);
 
 const lighting = createLighting(scene, exterior, furniture);
@@ -141,6 +140,7 @@ function toggleDoorById(id: string) {
 const unifiedSplats = createUnifiedSplats(scene, renderer, worldRoot, (status) => {
   if (status) hud.setPrompt(status);
 });
+unifiedSplats.setEnabled(false);
 
 const hud = new HudController(app, {
   onStart: () => {
@@ -164,9 +164,10 @@ const hud = new HudController(app, {
   onToggleView: () => {
     const next = controls.mode === 'fps' ? 'dollhouse' : 'fps';
     controls.setMode(next);
-    const splatsOn = next === 'fps';
-    unifiedSplats.setEnabled(splatsOn);
-    meshWorldGroup.visible = !splatsOn;
+    if (next === 'dollhouse') {
+      unifiedSplats.setEnabled(false);
+      meshWorldGroup.visible = true;
+    }
     renderer.shadowMap.needsUpdate = true;
     return next;
   },

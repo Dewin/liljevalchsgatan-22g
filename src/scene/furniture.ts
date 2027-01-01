@@ -39,19 +39,15 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     roughness: 0.92,
   });
   const quiltedBedMat = new THREE.MeshStandardMaterial({
-    map: textures.pbrLinen.map,
+    map: textures.quiltedBedspread,
     normalMap: textures.pbrLinen.normalMap,
-    normalScale: new THREE.Vector2(0.9, 0.9),
-    roughnessMap: textures.pbrLinen.roughnessMap,
-    color: 0x9aa3ad,
-    roughness: 0.88,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughness: 0.9,
   });
   const checkeredBedMat = new THREE.MeshStandardMaterial({
-    map: textures.pbrLinen.map,
+    map: textures.checkeredBedspread,
     normalMap: textures.pbrLinen.normalMap,
-    normalScale: new THREE.Vector2(0.65, 0.65),
-    roughnessMap: textures.pbrLinen.roughnessMap,
-    color: 0xe6e8eb,
+    normalScale: new THREE.Vector2(0.45, 0.45),
     roughness: 0.9,
   });
   const lightGreyFabricMat = new THREE.MeshStandardMaterial({
@@ -108,6 +104,19 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     color: 0xebeff3,
     roughness: 0.92,
     side: THREE.DoubleSide,
+  });
+  const livingCurtainMat = new THREE.MeshStandardMaterial({
+    map: textures.curtainLeaf,
+    normalMap: textures.pbrLinen.normalMap,
+    normalScale: new THREE.Vector2(0.35, 0.35),
+    roughness: 0.92,
+    side: THREE.DoubleSide,
+  });
+  const coffeeTableMat = new THREE.MeshStandardMaterial({
+    map: textures.coffeeTableWood,
+    normalMap: textures.pbrOak.normalMap,
+    normalScale: new THREE.Vector2(0.4, 0.4),
+    roughness: 0.58,
   });
   const woodLightMat = new THREE.MeshStandardMaterial({
     map: textures.pbrOak.map,
@@ -220,7 +229,14 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     return m;
   }
 
-  function addPleatedCurtain(x: number, z: number, width: number, height: number, axis: 'x' | 'z') {
+  function addPleatedCurtain(
+    x: number,
+    z: number,
+    width: number,
+    height: number,
+    axis: 'x' | 'z',
+    mat: THREE.Material = curtainMat
+  ) {
     const segsX = 20;
     const segsY = 5;
     const geo = new THREE.PlaneGeometry(width, height, segsX, segsY);
@@ -233,7 +249,7 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
       pos.setZ(i, wave * drape);
     }
     geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, curtainMat);
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x, height / 2 + 0.06, z);
     if (axis === 'z') mesh.rotation.y = Math.PI / 2;
     mesh.castShadow = true;
@@ -430,9 +446,18 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   rug.receiveShadow = true;
   group.add(rug);
 
+  // Weathered grey-wood coffee table with 2 curved pillar legs + lace runner (matches vardagsrum-1.webp!)
   addSoftShadow(1.3, 0.8, 1.75, 1.78, 0.028);
-  rbox(1.18, 0.055, 0.68, 1.75, 0.45, 1.78, marbleMat, 0.02, true);
-  rbox(0.32, 0.42, 0.4, 1.75, 0.21, 1.78, new THREE.MeshStandardMaterial({ color: 0xb0b7c0, roughness: 0.45 }), 0.025);
+  rbox(1.18, 0.055, 0.68, 1.75, 0.45, 1.78, coffeeTableMat, 0.06, true);
+  box(0.88, 0.005, 0.22, 1.75, 0.48, 1.78, whiteMat); // white table runner
+  for (const px of [1.46, 2.04]) {
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.42, 18), coffeeTableMat);
+    pillar.scale.set(0.72, 1, 1.45);
+    pillar.position.set(px, 0.21, 1.78);
+    pillar.castShadow = true;
+    pillar.receiveShadow = true;
+    group.add(pillar);
+  }
   const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.22, 14), glossyWhiteMat);
   vase.position.set(1.75, 0.58, 1.78);
   group.add(vase);
@@ -503,11 +528,11 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addErgonomicOfficeChair(4.05, 1.08, 0.18);
 
   addCurtainRod(0.08, 0.7, 0.08, 3.55);
-  addPleatedCurtain(0.08, 0.88, 0.42, 2.48, 'z');
-  addPleatedCurtain(0.08, 3.38, 0.38, 2.48, 'z');
+  addPleatedCurtain(0.08, 0.88, 0.42, 2.48, 'z', livingCurtainMat);
+  addPleatedCurtain(0.08, 3.38, 0.38, 2.48, 'z', livingCurtainMat);
   addCurtainRod(2.42, 0.08, 4.78, 0.08);
-  addPleatedCurtain(2.6, 0.08, 0.4, 2.48, 'x');
-  addPleatedCurtain(4.6, 0.08, 0.4, 2.48, 'x');
+  addPleatedCurtain(2.6, 0.08, 0.4, 2.48, 'x', livingCurtainMat);
+  addPleatedCurtain(4.6, 0.08, 0.4, 2.48, 'x', livingCurtainMat);
   // Modern chrome twig ceiling chandelier
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
@@ -711,8 +736,25 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   group.add(psLamp);
   addBulb(1.95, CEILING_HEIGHT - 0.48, 5.1, 0.12, 0xffb36b);
 
-  // Wall-mounted TV on RIGHT wall opposite bed (z = 3.83)!
-  rbox(1.06, 0.62, 0.035, 1.82, 1.55, 3.83, screenMat, 0.006);
+  // Mottled light grey-blue plaster wallpaper on RIGHT TV wall (z = 3.82, matches sovrum-vanster-1.webp!)
+  const tvWallOverlay = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.86, CEILING_HEIGHT - 0.04),
+    new THREE.MeshStandardMaterial({
+      map: textures.kitchenWallpaper,
+      normalMap: textures.kitchenWallpaperNormal,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughness: 0.78,
+      color: 0xf2f5f9,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    })
+  );
+  tvWallOverlay.position.set(1.98, CEILING_HEIGHT / 2, 3.825);
+  tvWallOverlay.receiveShadow = true;
+  group.add(tvWallOverlay);
+
+  // Wall-mounted TV on RIGHT wall opposite bed (z = 3.84)!
+  rbox(1.06, 0.62, 0.035, 1.82, 1.55, 3.84, screenMat, 0.006);
   addCurtainRod(0.08, 4.12, 0.08, 6.08);
   addPleatedCurtain(0.08, 4.28, 0.36, 2.48, 'z');
   addPleatedCurtain(0.08, 5.9, 0.36, 2.48, 'z');
@@ -732,13 +774,20 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   knotPlane.rotation.y = Math.PI;
   group.add(knotPlane);
 
-  // Sliding Mirror Wardrobe on LEFT wall (z = 3.41, x: 7.05..8.85, directly to the left when entering!)
-  rbox(1.82, CEILING_HEIGHT - 0.06, 0.54, 7.96, (CEILING_HEIGHT - 0.06) / 2, 3.68, whiteMat, 0.01, true);
-  box(0.88, CEILING_HEIGHT - 0.14, 0.02, 7.51, (CEILING_HEIGHT - 0.06) / 2, 3.96, mirrorMat);
-  box(0.88, CEILING_HEIGHT - 0.14, 0.02, 8.41, (CEILING_HEIGHT - 0.06) / 2, 3.96, mirrorMat);
-  box(0.03, CEILING_HEIGHT - 0.08, 0.035, 7.96, (CEILING_HEIGHT - 0.06) / 2, 3.965, chromeMat);
-  box(0.03, CEILING_HEIGHT - 0.08, 0.03, 7.06, (CEILING_HEIGHT - 0.06) / 2, 3.965, chromeMat);
-  box(0.03, CEILING_HEIGHT - 0.08, 0.03, 8.86, (CEILING_HEIGHT - 0.06) / 2, 3.965, chromeMat);
+  // Flush built-in Sliding Mirror Doors along LEFT wall (z = 3.42, x: 7.05..8.85) — NO protruding cabinet box!
+  // Keeps the entire doorway (z = 3.55..4.35) 100% unobstructed just like sovrum-hoger-2.webp!
+  const mirH = CEILING_HEIGHT - 0.14;
+  const mirY = mirH / 2 + 0.05;
+  // Top & bottom slim silver aluminum tracks flush on wall
+  box(1.82, 0.04, 0.035, 7.95, CEILING_HEIGHT - 0.05, 3.425, chromeMat);
+  box(1.82, 0.03, 0.035, 7.95, 0.02, 3.425, chromeMat);
+  // Two floor-to-ceiling sliding mirror door panels flush along z = 3.425 (zero collider blocking doorway!)
+  box(0.89, mirH, 0.018, 7.50, mirY, 3.425, mirrorMat);
+  box(0.89, mirH, 0.018, 8.40, mirY, 3.435, mirrorMat);
+  // Vertical slim chrome/white stiles
+  box(0.024, mirH + 0.04, 0.032, 7.05, mirY, 3.43, chromeMat);
+  box(0.024, mirH + 0.04, 0.032, 7.95, mirY, 3.438, chromeMat);
+  box(0.024, mirH + 0.04, 0.032, 8.85, mirY, 3.43, chromeMat);
 
   // Bed against the window wall (x = 9.95) in the clear zone opposite the mirror wardrobe
   addSoftShadow(2.15, 1.65, 8.95, 5.18);

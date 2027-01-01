@@ -92,6 +92,10 @@ export interface ApartmentTextures {
   balconyCorrugated: THREE.Texture;
   softShadow: THREE.Texture;
   clockFace: THREE.Texture;
+  curtainLeaf: THREE.Texture;
+  quiltedBedspread: THREE.Texture;
+  checkeredBedspread: THREE.Texture;
+  coffeeTableWood: THREE.Texture;
 }
 
 export function createApartmentTextures(): ApartmentTextures {
@@ -235,6 +239,119 @@ export function createApartmentTextures(): ApartmentTextures {
     ctx.stroke();
   });
 
+  // Quilted grey geometric triangle/diamond bedspread (matches sovrum-vanster-1.webp)
+  const quiltedBedspread = createCanvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#969fa9';
+      ctx.fillRect(0, 0, w, h);
+      const step = 64;
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          // Subtle shaded triangles for 3D quilted puffiness
+          ctx.fillStyle = 'rgba(255,255,255,0.09)';
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + step, y);
+          ctx.lineTo(x + step / 2, y + step / 2);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(15,23,42,0.10)';
+          ctx.beginPath();
+          ctx.moveTo(x, y + step);
+          ctx.lineTo(x + step, y + step);
+          ctx.lineTo(x + step / 2, y + step / 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      ctx.strokeStyle = 'rgba(51,65,85,0.34)';
+      ctx.lineWidth = 2;
+      for (let i = -h; i < w + h; i += step) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + h, h);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(i + h, 0);
+        ctx.lineTo(i, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+    },
+    3,
+    3
+  );
+
+  // White cotton duvet with delicate light-grey grid lines (matches sovrum-hoger-2.webp)
+  const checkeredBedspread = createCanvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#f2f3f5';
+      ctx.fillRect(0, 0, w, h);
+      const step = 32;
+      ctx.strokeStyle = '#c8cdd4';
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= w; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+    },
+    4,
+    3
+  );
+
+  // Weathered light grey-washed wood planks for living room coffee table (matches vardagsrum-1.webp)
+  const coffeeTableWood = createCanvasTexture(
+    512,
+    512,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#c9c6c1';
+      ctx.fillRect(0, 0, w, h);
+      const planks = 6;
+      const ph = h / planks;
+      for (let p = 0; p < planks; p++) {
+        const shade = 192 + ((p * 11) % 16) - 8;
+        ctx.fillStyle = `rgb(${shade}, ${shade - 2}, ${shade - 5})`;
+        ctx.fillRect(0, p * ph + 1, w, ph - 2);
+        // Subtle grain streaks
+        for (let g = 0; g < 18; g++) {
+          ctx.strokeStyle = g % 2 === 0 ? 'rgba(90,85,80,0.12)' : 'rgba(255,255,255,0.16)';
+          ctx.lineWidth = 1.5;
+          const gy = p * ph + 4 + ((g * 19) % (ph - 8));
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(w, gy + ((g % 3) - 1) * 2);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(70,68,65,0.28)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, p * ph);
+        ctx.lineTo(w, p * ph);
+        ctx.stroke();
+      }
+    },
+    1,
+    1
+  );
+
   return {
     pbrPlaster: loadPbr('grey_plaster', 3, 2),
     pbrMarble: loadPbr('marble_01', 2, 1),
@@ -275,5 +392,9 @@ export function createApartmentTextures(): ApartmentTextures {
     balconyCorrugated,
     softShadow,
     clockFace,
+    curtainLeaf: loadTex('./textures/curtain-leaf.webp', 1.5, 3),
+    quiltedBedspread,
+    checkeredBedspread,
+    coffeeTableWood,
   };
 }
