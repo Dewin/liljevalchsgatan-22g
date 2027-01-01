@@ -108,24 +108,10 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeef3f8, metalness: 0.96, roughness: 0.09 });
   const blackMetalMat = new THREE.MeshStandardMaterial({ color: 0x16191d, roughness: 0.28, metalness: 0.65 });
-  const darkWoodDeskMat = new THREE.MeshStandardMaterial({
-    map: textures.pbrOak.map,
-    normalMap: textures.pbrOak.normalMap,
-    roughnessMap: textures.pbrOak.roughnessMap,
-    color: 0x2c3036,
-    roughness: 0.42,
-  });
   const screenMat = new THREE.MeshStandardMaterial({
     map: textures.tvScreenTex,
     roughness: 0.08,
     metalness: 0.55,
-  });
-  const monitorGlowMat = new THREE.MeshStandardMaterial({
-    map: textures.monitorScreen,
-    emissive: 0x1e3a5f,
-    emissiveIntensity: 0.25,
-    roughness: 0.1,
-    metalness: 0.35,
   });
   const marbleMat = new THREE.MeshPhysicalMaterial({
     map: textures.carraraMarble,
@@ -510,34 +496,103 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   }
 
   function addStandingDeskSetup(x: number, z: number) {
-    addSoftShadow(1.5, 0.8, x, z);
+    addSoftShadow(1.52, 0.82, x, z);
     const desk = new THREE.Group();
     desk.position.set(x, 0, z);
 
-    rbox(1.38, 0.035, 0.72, 0, 0.75, 0, darkWoodDeskMat, 0.01, false, desk);
-    for (const lx of [-0.56, 0.56]) {
-      rbox(0.07, 0.03, 0.62, lx, 0.015, 0, blackMetalMat, 0.008, false, desk);
-      rbox(0.065, 0.42, 0.065, lx, 0.23, 0, blackMetalMat, 0.008, false, desk);
-      rbox(0.055, 0.32, 0.055, lx, 0.58, 0, blackMetalMat, 0.006, false, desk);
+    // Warm matte-grey laminate desk top at seated height (0.74m, NOT raised) matching user photo!
+    const greyDeskTopMat = new THREE.MeshStandardMaterial({
+      normalMap: textures.pbrPlaster.normalMap,
+      normalScale: new THREE.Vector2(0.08, 0.08),
+      color: 0x8e8a84,
+      roughness: 0.48,
+    });
+    const redLedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    const blueLedMat = new THREE.MeshBasicMaterial({ color: 0x60a5fa });
+
+    rbox(1.42, 0.032, 0.72, 0, 0.74, 0, greyDeskTopMat, 0.008, false, desk);
+    // Electric standing desk T-legs (seated position) + small black height controller under right edge
+    for (const lx of [-0.58, 0.58]) {
+      rbox(0.068, 0.028, 0.64, lx, 0.014, 0, blackMetalMat, 0.006, false, desk);
+      rbox(0.062, 0.40, 0.062, lx, 0.22, 0, blackMetalMat, 0.006, false, desk);
+      rbox(0.052, 0.30, 0.052, lx, 0.57, 0, blackMetalMat, 0.005, false, desk);
     }
-    box(1.12, 0.04, 0.05, 0, 0.71, 0, blackMetalMat, false, desk);
+    box(1.16, 0.036, 0.048, 0, 0.70, 0, blackMetalMat, false, desk);
+    rbox(0.09, 0.026, 0.04, 0.54, 0.71, 0.31, blackMetalMat, 0.004, false, desk);
 
-    rbox(0.24, 0.015, 0.19, 0, 0.775, -0.18, blackMetalMat, 0.005, false, desk);
-    box(0.055, 0.22, 0.025, 0, 0.89, -0.22, blackMetalMat, false, desk);
-    rbox(0.68, 0.4, 0.028, 0, 1.04, -0.19, blackMetalMat, 0.008, false, desk);
-    const display = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 0.37), monitorGlowMat);
-    display.position.set(0, 1.04, -0.174);
-    desk.add(display);
+    // DUAL 24" AOC Monitors side-by-side (left = real mountain-lake 16:50 lockscreen, right = dark standby!)
+    const leftScreenMat = new THREE.MeshStandardMaterial({
+      map: textures.monitorLeftReal,
+      emissiveMap: textures.monitorLeftReal,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.48,
+      roughness: 0.14,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+    const rightScreenMat = new THREE.MeshStandardMaterial({
+      color: 0x161920,
+      emissive: 0x10141c,
+      emissiveIntensity: 0.25,
+      roughness: 0.12,
+      metalness: 0.3,
+    });
+    for (const [mx, isLeft] of [
+      [-0.31, true],
+      [0.29, false],
+    ] as [number, boolean][]) {
+      // Rectangular AOC base + vertical stand column
+      rbox(0.24, 0.014, 0.19, mx, 0.763, -0.15, blackMetalMat, 0.004, false, desk);
+      box(0.055, 0.22, 0.026, mx, 0.875, -0.19, blackMetalMat, false, desk);
+      // Monitor bezel + screen
+      rbox(0.57, 0.35, 0.026, mx, 1.02, -0.16, blackMetalMat, 0.006, false, desk);
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.535, 0.31),
+        isLeft ? leftScreenMat : rightScreenMat
+      );
+      screen.position.set(mx, 1.025, -0.145);
+      desk.add(screen);
+      if (!isLeft) {
+        // Tiny white cursor dot in center of right monitor (just like user photo!)
+        const dot = new THREE.Mesh(new THREE.PlaneGeometry(0.007, 0.007), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        dot.position.set(mx, 1.025, -0.143);
+        desk.add(dot);
+      }
+    }
 
-    rbox(0.75, 0.005, 0.32, 0.04, 0.77, 0.1, darkGreyFabricMat, 0.002, false, desk);
-    rbox(0.36, 0.02, 0.13, -0.02, 0.782, 0.1, blackMetalMat, 0.005, false, desk);
-    rbox(0.065, 0.028, 0.11, 0.26, 0.784, 0.11, blackMetalMat, 0.012, false, desk);
-    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.035, 0.09, 12), glossyWhiteMat);
-    mug.position.set(0.48, 0.815, 0.12);
-    desk.add(mug);
+    // Black mechanical gaming keyboard with glowing RED backlit keys!
+    rbox(0.42, 0.022, 0.14, -0.10, 0.767, 0.10, blackMetalMat, 0.005, false, desk);
+    box(0.38, 0.005, 0.105, -0.10, 0.779, 0.10, redLedMat, false, desk);
+    // Black mouse pad + gaming mouse with glowing RED logo
+    rbox(0.32, 0.004, 0.24, 0.30, 0.758, 0.14, darkGreyFabricMat, 0.002, false, desk);
+    rbox(0.064, 0.028, 0.11, 0.30, 0.774, 0.13, blackMetalMat, 0.012, false, desk);
+    box(0.016, 0.004, 0.022, 0.30, 0.789, 0.14, redLedMat, false, desk);
+    // Black gaming headset resting on left side of desk
+    const headband = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 8, 16, Math.PI), blackMetalMat);
+    headband.rotation.x = Math.PI / 2;
+    headband.rotation.z = 0.4;
+    headband.position.set(-0.52, 0.785, 0.08);
+    desk.add(headband);
+    for (const [hx, hz] of [
+      [-0.58, 0.12],
+      [-0.45, 0.05],
+    ]) {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.036, 12), blackMetalMat);
+      cup.position.set(hx, 0.775, hz);
+      desk.add(cup);
+    }
+
+    // Matte-black PC tower on floor under right side + blue power LED + tilted white Wi-Fi router on top!
+    addSoftShadow(0.30, 0.50, x + 0.36, z - 0.02);
+    rbox(0.22, 0.46, 0.44, 0.36, 0.23, -0.04, blackMetalMat, 0.01, false, desk);
+    box(0.014, 0.022, 0.006, 0.36, 0.40, 0.182, blueLedMat, false, desk); // glowing blue power LED
+    // Tilted white Wi-Fi router resting on top of the black PC tower (exact match to photo!)
+    const router = rbox(0.22, 0.045, 0.16, 0.36, 0.495, -0.04, glossyWhiteMat, 0.015, false, desk);
+    router.rotation.x = 0.28;
+    router.rotation.y = -0.18;
 
     group.add(desk);
-    colliders.push({ minX: x - 0.7, maxX: x + 0.7, minZ: z - 0.38, maxZ: z + 0.38, active: true });
+    colliders.push({ minX: x - 0.72, maxX: x + 0.72, minZ: z - 0.38, maxZ: z + 0.38, active: true });
   }
 
   function addBulb(x: number, y: number, z: number, radius = 0.06, color = 0xfff5e0) {
@@ -821,8 +876,8 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addPlant(0.06, 0.87, 1.76, 0.54);
   addPlant(0.06, 0.87, 2.12, 0.44);
   addPlant(3.16, 0.87, 0.06, 0.52);
-  addStandingDeskSetup(4.05, 0.46);
-  addErgonomicOfficeChair(4.05, 1.08, 0.18);
+  addStandingDeskSetup(4.40, 0.44);
+  addErgonomicOfficeChair(4.36, 1.08, 0.16);
 
   addCurtainRod(0.08, 0.7, 0.08, 3.55);
   addPleatedCurtain(0.08, 0.88, 0.42, 2.48, 'z', livingCurtainMat);
