@@ -31,7 +31,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 0.92;
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -44,7 +44,7 @@ pmrem.compileEquirectangularShader();
 let dayEnvTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 let eveningEnvTex: THREE.Texture | null = null;
 scene.environment = dayEnvTex;
-scene.environmentIntensity = 0.78;
+scene.environmentIntensity = 0.42;
 
 const rgbeLoader = new RGBELoader();
 rgbeLoader.load('./hdri/day.hdr', (hdr) => {
@@ -157,7 +157,7 @@ const hud = new HudController(app, {
     const next = lighting.mode === 'day' ? 'evening' : 'day';
     lighting.setMode(next);
     scene.environment = next === 'evening' && eveningEnvTex ? eveningEnvTex : dayEnvTex;
-    scene.environmentIntensity = next === 'evening' ? 0.35 : 0.78;
+    scene.environmentIntensity = next === 'evening' ? 0.32 : 0.42;
     if (bloomPass) bloomPass.strength = next === 'evening' ? 0.25 : 0.14;
     renderer.shadowMap.needsUpdate = true;
     return next;
