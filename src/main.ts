@@ -133,21 +133,26 @@ function toggleDoorById(id: string) {
   audio.playDoorClick();
 }
 
-const splatRoom = createSplatRoom(renderer, renderer.domElement, (status) => {
-  hud.setPrompt(status);
-});
+const splatRoom = createSplatRoom(
+  renderer,
+  renderer.domElement,
+  (status) => {
+    hud.setPrompt(status);
+  },
+  (room) => {
+    hud.setRoomName(`${room.name} (3D Splat 1:1)`);
+    hud.drawMinimap(room.mapX, room.mapZ, room.mapYaw);
+  }
+);
 
 const hud = new HudController(app, {
   onStart: () => {
     audio.unlock();
-    // Start directly inside the real 1:1 3D Gaussian Splat of Vardagsrummet!
-    splatRoom.setActive(true);
-    hud.setRoomName('Vardagsrum (3D Gaussian Splat 1:1)');
+    splatRoom.setActive(true, 'vardagsrum-1');
   },
   onToggleSplat: () => {
     const next = !splatRoom.active;
     splatRoom.setActive(next);
-    if (next) hud.setRoomName('Vardagsrum (3D Gaussian Splat 1:1)');
     return next;
   },
   onToggleLighting: () => {
@@ -182,7 +187,12 @@ const hud = new HudController(app, {
     return next;
   },
   onTeleportRoom: (x, z, lookAt) => {
-    controls.teleportToLocal(x, z, lookAt);
+    if (splatRoom.active) {
+      const r = getRoomAt(x, z, 0);
+      splatRoom.loadRoom(r.id);
+    } else {
+      controls.teleportToLocal(x, z, lookAt);
+    }
   },
 });
 
