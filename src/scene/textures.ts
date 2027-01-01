@@ -103,6 +103,7 @@ export interface ApartmentTextures {
   quiltedBedspread: THREE.Texture;
   checkeredBedspread: THREE.Texture;
   coffeeTableWood: THREE.Texture;
+  coffeeTableMarbleTop: THREE.Texture;
   sofaGreyFabric: THREE.Texture;
   carraraMarble: THREE.Texture;
   ovenFrontReal: THREE.Texture;
@@ -244,6 +245,47 @@ export function createApartmentTextures(): ApartmentTextures {
     1,
     1
   );
+
+  // White-grey Carrara marble tiled oval coffee tabletop with crisp dark grout grid (matches user photo!)
+  const coffeeTableMarbleTop = createCanvasTexture(1024, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#e8e9ec';
+    ctx.fillRect(0, 0, w, h);
+    // Subtle soft grey marble clouds
+    for (let i = 0; i < 45; i++) {
+      const mx = (i * 173) % w;
+      const my = (i * 97) % h;
+      const r = 45 + (i % 5) * 28;
+      const g = ctx.createRadialGradient(mx, my, 4, mx, my, r);
+      g.addColorStop(0, 'rgba(130,136,144,0.16)');
+      g.addColorStop(1, 'rgba(130,136,144,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(mx - r, my - r, r * 2, r * 2);
+    }
+    // Delicate diagonal marble veins
+    ctx.strokeStyle = 'rgba(110,116,124,0.18)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 24; i++) {
+      ctx.beginPath();
+      const sx = (i * 131) % w;
+      ctx.moveTo(sx, 0);
+      ctx.quadraticCurveTo(sx + 80, h * 0.5, sx - 60, h);
+      ctx.stroke();
+    }
+    // Crisp dark grout grid (5 columns x 2 rows) matching the real coffee table!
+    ctx.strokeStyle = '#4b5058';
+    ctx.lineWidth = 4;
+    for (let c = 1; c < 5; c++) {
+      const x = (w / 5) * c;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w, h / 2);
+    ctx.stroke();
+  });
 
   // Dark charcoal sofa throw pillows with crisp white micro-dot pattern (vardagsrum-1.webp!)
   const polkaPillow = createCanvasTexture(
@@ -441,6 +483,7 @@ export function createApartmentTextures(): ApartmentTextures {
     quiltedBedspread: loadTex('./textures/quilted-bedspread.webp', 2, 2),
     checkeredBedspread: loadTex('./textures/checkered-bedspread.webp', 2.5, 2),
     coffeeTableWood,
+    coffeeTableMarbleTop,
     sofaGreyFabric: loadTex('./textures/sofa-grey-fabric.webp', 4, 4),
     carraraMarble: loadTex('./textures/carrara-marble.webp', 2, 1),
     ovenFrontReal: loadTex('./textures/oven-front-real.webp', 1, 1),

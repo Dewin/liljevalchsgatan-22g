@@ -165,10 +165,10 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   });
 
   const tvLedMat = new THREE.MeshStandardMaterial({
-    color: 0x3b82f6,
-    emissive: 0x2563eb,
-    emissiveIntensity: 1.0,
-    roughness: 0.18,
+    color: 0x22d3ee,
+    emissive: 0x06b6d4,
+    emissiveIntensity: 1.6,
+    roughness: 0.14,
   });
 
   const irPanels = new THREE.MeshStandardMaterial({
@@ -642,26 +642,37 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   rbox(0.86, 0.19, 0.84, 2.74, 0.325, 1.42, greyFabricMat, 0.075);
   // Left cushioned armrest along balcony side of sofa (x = 0.27)
   rbox(0.18, 0.42, 1.15, 0.27, 0.38, 0.68, greyFabricMat, 0.065);
-  // Contoured back frame + plush angled back cushions (tilted 11° for natural ergonomic silhouette!)
+  // Contoured back frame + plush angled back cushions (3 headrests on right 3 seats, exact match to photos!)
   rbox(2.94, 0.52, 0.20, 1.72, 0.58, 0.16, greyFabricMat, 0.06);
-  for (const bx of [0.72, 1.4, 2.06, 2.74]) {
+  const seatXs = [0.72, 1.4, 2.06, 2.74];
+  for (let i = 0; i < seatXs.length; i++) {
+    const bx = seatXs[i];
     const backCush = rbox(0.64, 0.44, 0.17, bx, 0.60, 0.28, greyFabricMat, 0.07);
     backCush.rotation.x = -0.18;
-    // Adjustable sculpted headrest on dual chrome stalks (exact match to vardagsrum-1.webp!)
-    for (const st of [-0.14, 0.14]) {
-      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 8), chromeMat);
-      stalk.position.set(bx + st, 0.85, 0.22);
-      stalk.rotation.x = 0.12;
-      group.add(stalk);
+    // Only the 3 right cushions have adjustable headrests (far-left balcony corner has none!)
+    if (i > 0) {
+      for (const st of [-0.14, 0.14]) {
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 8), chromeMat);
+        stalk.position.set(bx + st, 0.85, 0.22);
+        stalk.rotation.x = 0.12;
+        group.add(stalk);
+      }
+      const head = rbox(0.54, 0.17, 0.13, bx, 0.93, 0.25, greyFabricMat, 0.06);
+      head.rotation.x = 0.14;
     }
-    const head = rbox(0.54, 0.17, 0.13, bx, 0.93, 0.25, greyFabricMat, 0.06);
-    head.rotation.x = 0.14;
   }
-  // Soft sculpted throw pillows (2 polka-dot dark + 2 light-grey plush linen pillows nestled into corners!)
-  addSoftPillow(0.42, 0.38, 0.16, 1.14, 0.56, 0.42, polkaPillowMat, -0.24, 0.26, 0.08);
-  addSoftPillow(0.40, 0.36, 0.16, 1.46, 0.55, 0.40, lightGreyFabricMat, -0.22, -0.12, -0.06);
-  addSoftPillow(0.42, 0.38, 0.16, 2.14, 0.56, 0.42, polkaPillowMat, -0.24, -0.22, -0.07);
-  addSoftPillow(0.40, 0.36, 0.16, 2.46, 0.55, 0.40, lightGreyFabricMat, -0.20, 0.18, 0.05);
+  // Soft sculpted throw pillows (2 polka-dot dark + 2 light-grey linen + 2 fluffy white fur pillows behind!)
+  const whiteFurMat = new THREE.MeshStandardMaterial({
+    map: textures.fluffyPinkPillow,
+    color: 0xffffff,
+    roughness: 0.98,
+  });
+  addSoftPillow(0.40, 0.36, 0.15, 1.24, 0.58, 0.36, whiteFurMat, -0.22, 0.12, 0.04);
+  addSoftPillow(0.42, 0.38, 0.16, 1.14, 0.56, 0.43, polkaPillowMat, -0.24, 0.26, 0.08);
+  addSoftPillow(0.40, 0.36, 0.16, 1.48, 0.55, 0.40, lightGreyFabricMat, -0.22, -0.12, -0.06);
+  addSoftPillow(0.40, 0.36, 0.15, 2.26, 0.58, 0.36, whiteFurMat, -0.22, -0.10, -0.04);
+  addSoftPillow(0.42, 0.38, 0.16, 2.14, 0.56, 0.43, polkaPillowMat, -0.24, -0.22, -0.07);
+  addSoftPillow(0.40, 0.36, 0.16, 2.48, 0.55, 0.40, lightGreyFabricMat, -0.20, 0.18, 0.05);
   // Soft draped grey knitted throws over BOTH chaise ends (exact match to vardagsrum-1.webp!)
   addDrapedThrow(0.72, 0.425, 1.94, 0.62, 0.44, 0.32, greyFabricMat);
   addDrapedThrow(2.74, 0.425, 1.82, 0.68, 0.52, 0.32, greyFabricMat);
@@ -704,7 +715,12 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     for (let i = 0; i < pos.count; i++) {
       uv.setXY(i, (pos.getX(i) + tw / 2) / tw, (pos.getZ(i) + td / 2) / td);
     }
-    const ovalTop = new THREE.Mesh(topGeo, coffeeTableMat);
+    const coffeeTopMat = new THREE.MeshStandardMaterial({
+      map: textures.coffeeTableMarbleTop,
+      roughness: 0.26,
+      metalness: 0.05,
+    });
+    const ovalTop = new THREE.Mesh(topGeo, coffeeTopMat);
     ovalTop.position.set(1.75, 0.47, 1.78);
     ovalTop.castShadow = true;
     ovalTop.receiveShadow = true;
@@ -748,14 +764,22 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     reedGroup.add(stem, plume);
     group.add(reedGroup);
   }
-  // Two small glass/white tea-light holders next to vase
-  for (const [cx, cz] of [
-    [1.82, 1.82],
-    [1.92, 1.74],
+  // Small beige aroma reed diffuser with 3 black scent sticks right in front of vase (matches user photos!)
+  const diffBottle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.026, 0.028, 0.07, 12),
+    new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 0.4 })
+  );
+  diffBottle.position.set(1.78, 0.525, 1.82);
+  group.add(diffBottle);
+  for (const [rx, rz] of [
+    [-0.18, 0.14],
+    [0.06, -0.16],
+    [0.2, 0.12],
   ]) {
-    const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.025, 0.065, 12), glossyWhiteMat);
-    holder.position.set(cx, 0.52, cz);
-    group.add(holder);
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.14, 5), blackMetalMat);
+    stick.position.set(1.78, 0.59, 1.82);
+    stick.rotation.set(rx, 0, rz);
+    group.add(stick);
   }
 
   // Two high-res framed paintings above sofa
@@ -770,22 +794,33 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addFramedArt(textures.paintingLeft, 1.38, 1.66, 0.025, 0.6, 0.84);
   addFramedArt(textures.paintingRight, 2.18, 1.66, 0.025, 0.66, 0.84);
 
-  // Real curved 4-arm chrome arc floor lamp behind sofa corner!
+  // Exact 5-arm chrome arc floor lamp with silver mushroom dome shades behind sofa corner (matches user photos!)
   const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.05, 20), marbleMat);
   lampBase.position.set(0.28, 0.025, 0.28);
   group.add(lampBase);
-  for (let i = 0; i < 4; i++) {
-    const endX = 0.44 + i * 0.16;
-    const endY = 1.68 + (i % 2) * 0.18;
-    const endZ = 0.44 + i * 0.1;
+  const arcEnds: [number, number, number][] = [
+    [0.42, 1.62, 0.44],
+    [0.52, 1.84, 0.62],
+    [0.68, 2.02, 0.46],
+    [0.86, 1.78, 0.36],
+    [0.38, 2.08, 0.88],
+  ];
+  for (const [endX, endY, endZ] of arcEnds) {
     const curve = new THREE.QuadraticBezierCurve3(
       new THREE.Vector3(0.28, 0.05, 0.28),
-      new THREE.Vector3(0.28 + i * 0.05, endY + 0.35, 0.28 + i * 0.04),
+      new THREE.Vector3(0.28 + (endX - 0.28) * 0.35, endY + 0.32, 0.28 + (endZ - 0.28) * 0.35),
       new THREE.Vector3(endX, endY, endZ)
     );
-    const arm = new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.008, 6, false), chromeMat);
+    const arm = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.007, 6, false), chromeMat);
     group.add(arm);
-    addBulb(endX, endY, endZ, 0.052, 0xfff8eb);
+    // Silver chrome mushroom dome shade
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.072, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      chromeMat
+    );
+    dome.position.set(endX, endY + 0.02, endZ);
+    group.add(dome);
+    addBulb(endX, endY - 0.01, endZ, 0.036, 0xfff8eb);
   }
 
   // Exact Glossy White TV Bench + 2 Tall Black Tower Speakers + Corner Subwoofer + Curved Silver Samsung TV (real London photo!)
@@ -797,9 +832,9 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   rbox(1.12, 0.18, 0.42, 1.95, 0.26, 3.44, glossyWhiteMat, 0.008);
   box(0.012, 0.32, 0.01, 1.95, 0.20, 3.218, seamMat);
   box(1.94, 0.01, 0.01, 1.95, 0.185, 3.218, seamMat);
-  // Open glass-sided end shelves with blue LED glow on left & right ends
-  box(0.36, 0.035, 0.03, 1.18, 0.25, 3.24, tvLedMat);
-  box(0.36, 0.035, 0.03, 2.72, 0.25, 3.24, tvLedMat);
+  // Full cyan-blue LED glow across open shelf slot + subtle floor under-glow strip (matches night photos!)
+  box(1.92, 0.04, 0.025, 1.95, 0.26, 3.24, tvLedMat);
+  box(1.90, 0.016, 0.02, 1.95, 0.018, 3.23, tvLedMat);
   const shelfGlassMat = new THREE.MeshPhysicalMaterial({
     color: 0xdbeafe,
     transparent: true,
@@ -809,6 +844,29 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   });
   box(0.38, 0.012, 0.38, 1.18, 0.26, 3.44, shelfGlassMat);
   box(0.38, 0.012, 0.38, 2.72, 0.26, 3.44, shelfGlassMat);
+
+  // Iconic round white/cyan LED speaker orb on hall-side corner of TV bench!
+  const orbShell = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 14), glossyWhiteMat);
+  orbShell.position.set(2.74, 0.48, 3.42);
+  const orbGlow = new THREE.Mesh(new THREE.CircleGeometry(0.062, 14), tvLedMat);
+  orbGlow.position.set(2.74, 0.48, 3.328);
+  orbGlow.rotation.y = Math.PI;
+  group.add(orbShell, orbGlow);
+
+  // Iconic White Xiaomi Roborock Robot Vacuum parked next to hall-side tower speaker (exact match to user photos!)
+  addSoftShadow(0.40, 0.40, 3.36, 3.36);
+  const roboBody = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.075, 24), glossyWhiteMat);
+  roboBody.position.set(3.36, 0.042, 3.36);
+  roboBody.castShadow = true;
+  const roboLidar = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.048, 0.026, 16), glossyWhiteMat);
+  roboLidar.position.set(3.32, 0.09, 3.34);
+  const roboOrange = new THREE.Mesh(
+    new THREE.TorusGeometry(0.036, 0.005, 6, 16),
+    new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 })
+  );
+  roboOrange.rotation.x = Math.PI / 2;
+  roboOrange.position.set(3.32, 0.103, 3.34);
+  group.add(roboBody, roboLidar, roboOrange);
 
   // Two tall sleek matte-black floorstanding tower speakers flanking the TV bench (exact match to user photo!)
   for (const spx of [0.90, 3.04]) {
@@ -885,16 +943,49 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addCurtainRod(2.42, 0.08, 4.78, 0.08);
   addPleatedCurtain(2.6, 0.08, 0.4, 2.48, 'x', livingCurtainMat);
   addPleatedCurtain(4.6, 0.08, 0.4, 2.48, 'x', livingCurtainMat);
-  // Modern chrome twig ceiling chandelier
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.55, 6), chromeMat);
-    twig.position.set(2.15 + Math.cos(a) * 0.22, CEILING_HEIGHT - 0.16, 1.85 + Math.sin(a) * 0.22);
-    twig.rotation.z = Math.PI / 2 - 0.25;
-    twig.rotation.y = a;
-    group.add(twig);
+  // Iconic Chrome-Branch Crystal-Leaf Ceiling Chandelier (exact match to user photos!)
+  const chandGroup = new THREE.Group();
+  chandGroup.position.set(2.15, CEILING_HEIGHT - 0.06, 1.85);
+  const chandHub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.06, 18), chromeMat);
+  chandGroup.add(chandHub);
+  const crystalLeafMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    emissive: 0xfff7e6,
+    emissiveIntensity: 0.45,
+    roughness: 0.12,
+    metalness: 0.15,
+    transparent: true,
+    opacity: 0.88,
+  });
+  const petalGeo = new THREE.OctahedronGeometry(0.042, 0);
+  petalGeo.scale(0.45, 0.16, 1.45);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const len = 0.42 + (i % 2) * 0.12;
+    const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, len, 6), chromeMat);
+    branch.position.set(Math.cos(a) * len * 0.48, -0.08 - (i % 2) * 0.03, Math.sin(a) * len * 0.48);
+    branch.rotation.z = Math.PI / 2 - 0.18;
+    branch.rotation.y = -a;
+    chandGroup.add(branch);
+    // 4 frosted crystal leaf petals along each chrome branch!
+    for (let p = 1; p <= 4; p++) {
+      const f = p / 4;
+      const side = p % 2 === 0 ? 1 : -1;
+      const petal = new THREE.Mesh(petalGeo, crystalLeafMat);
+      petal.position.set(
+        Math.cos(a) * len * f + Math.cos(a + side * 0.6) * 0.045,
+        -0.08 - f * 0.05,
+        Math.sin(a) * len * f + Math.sin(a + side * 0.6) * 0.045
+      );
+      petal.rotation.y = -a + side * 0.5;
+      chandGroup.add(petal);
+    }
   }
-  addBulb(2.15, CEILING_HEIGHT - 0.18, 1.85, 0.08, 0xfff8e7);
+  group.add(chandGroup);
+  for (let b = 0; b < 5; b++) {
+    const ba = (b / 5) * Math.PI * 2;
+    addBulb(2.15 + Math.cos(ba) * 0.16, CEILING_HEIGHT - 0.14, 1.85 + Math.sin(ba) * 0.16, 0.028, 0xfff8e7);
+  }
 
   // =========================================================================
   // 2. KÖK (x: 6.90..10.05, z: 0..3.35)
