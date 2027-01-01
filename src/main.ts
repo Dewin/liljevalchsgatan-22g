@@ -12,9 +12,9 @@ import { buildExterior } from './scene/exterior';
 import { buildFurniture } from './scene/furniture';
 import { createLighting } from './scene/lighting';
 import { buildMarkers } from './scene/markers';
-import { createSplatRoom } from './scene/splatRoom';
 import { buildStairwell } from './scene/stairwell';
 import { createApartmentTextures } from './scene/textures';
+import { createUnifiedSplats } from './scene/unifiedSplats';
 import { AmbientAudio } from './systems/audio';
 import { ApartmentControls } from './systems/controls';
 import { HudController } from './ui/hud';
@@ -133,26 +133,17 @@ function toggleDoorById(id: string) {
   audio.playDoorClick();
 }
 
-const splatRoom = createSplatRoom(
-  renderer,
-  renderer.domElement,
-  (status) => {
-    hud.setPrompt(status);
-  },
-  (room) => {
-    hud.setRoomName(`${room.name} (3D Splat 1:1)`);
-    hud.drawMinimap(room.mapX, room.mapZ, room.mapYaw);
-  }
-);
+const unifiedSplats = createUnifiedSplats(scene, renderer, worldRoot, (status) => {
+  if (status) hud.setPrompt(status);
+});
 
 const hud = new HudController(app, {
   onStart: () => {
     audio.unlock();
-    splatRoom.setActive(true, 'vardagsrum-1');
   },
   onToggleSplat: () => {
-    const next = !splatRoom.active;
-    splatRoom.setActive(next);
+    const next = !unifiedSplats.enabled;
+    unifiedSplats.setEnabled(next);
     return next;
   },
   onToggleLighting: () => {
@@ -167,6 +158,7 @@ const hud = new HudController(app, {
   onToggleView: () => {
     const next = controls.mode === 'fps' ? 'dollhouse' : 'fps';
     controls.setMode(next);
+    unifiedSplats.setEnabled(next === 'fps');
     renderer.shadowMap.needsUpdate = true;
     return next;
   },
@@ -187,12 +179,7 @@ const hud = new HudController(app, {
     return next;
   },
   onTeleportRoom: (x, z, lookAt) => {
-    if (splatRoom.active) {
-      const r = getRoomAt(x, z, 0);
-      splatRoom.loadRoom(r.id);
-    } else {
-      controls.teleportToLocal(x, z, lookAt);
-    }
+    controls.teleportToLocal(x, z, lookAt);
   },
 });
 
@@ -237,7 +224,6 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
   composer?.setSize(w, h);
-  splatRoom.resize(w, h);
 });
 
 const clock = new THREE.Clock();
@@ -248,11 +234,6 @@ function animate() {
   if (document.hidden) return;
 
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (splatRoom.active) {
-    splatRoom.update(dt);
-    splatRoom.render(renderer);
-    return;
-  }
   const elapsed = clock.elapsedTime;
   frameCount++;
 
@@ -262,6 +243,9 @@ function animate() {
   if (!hud.isModalOpen()) {
     controls.update(dt);
   }
+
+  // Smoothly cross-fade the closest 3D Gaussian Splats as you walk continuously through the apartment!
+  unifiedSplats.update(controls.playerPos, controls.yaw, dt);
 
   let balconyOpen = false;
   let doorMoving = false;
