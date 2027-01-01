@@ -22,7 +22,13 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   const lampBulbs: THREE.MeshStandardMaterial[] = [];
 
   // ===================== REAL POLY HAVEN PHOTOSCANNED PBR MATERIALS =====================
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf7f8fa, roughness: 0.34, metalness: 0.02 });
+  const whiteMat = new THREE.MeshStandardMaterial({
+    color: 0xf7f8fa,
+    normalMap: textures.pbrPlaster.normalMap,
+    normalScale: new THREE.Vector2(0.06, 0.06),
+    roughness: 0.34,
+    metalness: 0.02,
+  });
   const glossyWhiteMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     roughness: 0.08,
@@ -432,10 +438,10 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   const rug = new THREE.Mesh(
     new THREE.PlaneGeometry(2.15, 1.52),
     new THREE.MeshStandardMaterial({
-      map: textures.pbrLinen.map,
+      map: textures.livingRug,
       normalMap: textures.pbrLinen.normalMap,
+      normalScale: new THREE.Vector2(0.65, 0.65),
       roughnessMap: textures.pbrLinen.roughnessMap,
-      color: 0xd8dce0,
       roughness: 0.96,
       polygonOffset: true,
       polygonOffsetFactor: -1,

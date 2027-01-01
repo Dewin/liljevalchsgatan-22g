@@ -87,7 +87,14 @@ export interface ApartmentTextures {
 
   // Specific architectural accent patterns (exact match to Google Photos)
   bathroomWallTile: THREE.Texture;
+  bathroomWallNormal: THREE.Texture;
   bathroomFloorBeige: THREE.Texture;
+  bathroomFloorNormal: THREE.Texture;
+  balconyDeck: THREE.Texture;
+  balconyDeckNormal: THREE.Texture;
+  livingRug: THREE.Texture;
+  stairwellOchre: THREE.Texture;
+  stairwellBurgundy: THREE.Texture;
   entranceBlackTile: THREE.Texture;
   balconyCorrugated: THREE.Texture;
   softShadow: THREE.Texture;
@@ -99,65 +106,6 @@ export interface ApartmentTextures {
 }
 
 export function createApartmentTextures(): ApartmentTextures {
-  // Real Bathroom White Square Tiles WITH Warm Ochre-Beige Horizontal Accent Stripe (badrum-1.webp)
-  const bathroomWallTile = createCanvasTexture(
-    1024,
-    1024,
-    (ctx, w, h) => {
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, 0, w, h);
-      const rows = 10;
-      const cols = 10;
-      const rh = h / rows;
-      const cw = w / cols;
-      for (let r = 0; r < rows; r++) {
-        const isStripe = r === 3;
-        for (let c = 0; c < cols; c++) {
-          ctx.fillStyle = isStripe
-            ? (c + r) % 2 === 0 ? '#b78a4e' : '#a87d44'
-            : (c + r) % 2 === 0 ? '#ffffff' : '#f4f6f8';
-          ctx.fillRect(c * cw + 3, r * rh + 3, cw - 6, rh - 6);
-        }
-      }
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 4;
-      for (let r = 0; r <= rows; r++) {
-        ctx.beginPath();
-        ctx.moveTo(0, r * rh);
-        ctx.lineTo(w, r * rh);
-        ctx.stroke();
-      }
-      for (let c = 0; c <= cols; c++) {
-        ctx.beginPath();
-        ctx.moveTo(c * cw, 0);
-        ctx.lineTo(c * cw, h);
-        ctx.stroke();
-      }
-    },
-    1.5,
-    1
-  );
-
-  const bathroomFloorBeige = createCanvasTexture(
-    512,
-    512,
-    (ctx, w, h) => {
-      ctx.fillStyle = '#9c8669';
-      ctx.fillRect(0, 0, w, h);
-      const n = 8;
-      const s = w / n;
-      for (let r = 0; r < n; r++) {
-        for (let c = 0; c < n; c++) {
-          const v = ((r * 7 + c * 13) % 14) - 7;
-          ctx.fillStyle = `rgb(${182 + v}, ${156 + v}, ${118 + v})`;
-          ctx.fillRect(c * s + 3, r * s + 3, s - 6, s - 6);
-        }
-      }
-    },
-    2.5,
-    2.5
-  );
-
   const entranceBlackTile = createCanvasTexture(
     512,
     512,
@@ -239,84 +187,6 @@ export function createApartmentTextures(): ApartmentTextures {
     ctx.stroke();
   });
 
-  // Quilted grey geometric triangle/diamond bedspread (matches sovrum-vanster-1.webp)
-  const quiltedBedspread = createCanvasTexture(
-    512,
-    512,
-    (ctx, w, h) => {
-      ctx.fillStyle = '#969fa9';
-      ctx.fillRect(0, 0, w, h);
-      const step = 64;
-      for (let y = 0; y < h; y += step) {
-        for (let x = 0; x < w; x += step) {
-          // Subtle shaded triangles for 3D quilted puffiness
-          ctx.fillStyle = 'rgba(255,255,255,0.09)';
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.lineTo(x + step, y);
-          ctx.lineTo(x + step / 2, y + step / 2);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.fillStyle = 'rgba(15,23,42,0.10)';
-          ctx.beginPath();
-          ctx.moveTo(x, y + step);
-          ctx.lineTo(x + step, y + step);
-          ctx.lineTo(x + step / 2, y + step / 2);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-      ctx.strokeStyle = 'rgba(51,65,85,0.34)';
-      ctx.lineWidth = 2;
-      for (let i = -h; i < w + h; i += step) {
-        ctx.beginPath();
-        ctx.moveTo(i, 0);
-        ctx.lineTo(i + h, h);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(i + h, 0);
-        ctx.lineTo(i, h);
-        ctx.stroke();
-      }
-      for (let y = 0; y <= h; y += step) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-    },
-    3,
-    3
-  );
-
-  // White cotton duvet with delicate light-grey grid lines (matches sovrum-hoger-2.webp)
-  const checkeredBedspread = createCanvasTexture(
-    512,
-    512,
-    (ctx, w, h) => {
-      ctx.fillStyle = '#f2f3f5';
-      ctx.fillRect(0, 0, w, h);
-      const step = 32;
-      ctx.strokeStyle = '#c8cdd4';
-      ctx.lineWidth = 2;
-      for (let x = 0; x <= w; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-        ctx.stroke();
-      }
-      for (let y = 0; y <= h; y += step) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-    },
-    4,
-    3
-  );
-
   // Weathered light grey-washed wood planks for living room coffee table (matches vardagsrum-1.webp)
   const coffeeTableWood = createCanvasTexture(
     512,
@@ -386,15 +256,22 @@ export function createApartmentTextures(): ApartmentTextures {
     brickExteriorNormal: loadTex('./textures/brick-exterior-normal.webp', 6, 3, true),
     viewNorth: loadTex('./textures/view-north.webp'),
 
-    bathroomWallTile,
-    bathroomFloorBeige,
+    bathroomWallTile: loadTex('./textures/bathroom-wall-tile.webp', 1.2, 1),
+    bathroomWallNormal: loadTex('./textures/bathroom-wall-normal.webp', 1.2, 1, true),
+    bathroomFloorBeige: loadTex('./textures/bathroom-floor-tile.webp', 2, 2),
+    bathroomFloorNormal: loadTex('./textures/bathroom-floor-normal.webp', 2, 2, true),
+    balconyDeck: loadTex('./textures/balcony-deck.webp', 1.5, 3),
+    balconyDeckNormal: loadTex('./textures/balcony-deck-normal.webp', 1.5, 3, true),
+    livingRug: loadTex('./textures/living-rug.webp', 1, 1),
+    stairwellOchre: loadTex('./textures/stairwell-ochre-plaster.webp', 2.5, 2.5),
+    stairwellBurgundy: loadTex('./textures/stairwell-burgundy-plaster.webp', 2.5, 2.5),
     entranceBlackTile,
     balconyCorrugated,
     softShadow,
     clockFace,
     curtainLeaf: loadTex('./textures/curtain-leaf.webp', 1.5, 3),
-    quiltedBedspread,
-    checkeredBedspread,
+    quiltedBedspread: loadTex('./textures/quilted-bedspread.webp', 2, 2),
+    checkeredBedspread: loadTex('./textures/checkered-bedspread.webp', 2.5, 2),
     coffeeTableWood,
   };
 }

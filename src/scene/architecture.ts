@@ -37,8 +37,10 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   });
   const bathWallMat = new THREE.MeshStandardMaterial({
     map: textures.bathroomWallTile,
-    roughness: 0.22,
-    metalness: 0.05,
+    normalMap: textures.bathroomWallNormal,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughness: 0.16,
+    metalness: 0.06,
   });
   const saunaWallMat = new THREE.MeshStandardMaterial({
     map: textures.pbrOak.map,
@@ -48,8 +50,13 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     color: 0xe6c396,
     roughness: 0.72,
   });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
-  const radiatorMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.28, metalness: 0.15 });
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    normalMap: textures.pbrPlaster.normalMap,
+    normalScale: new THREE.Vector2(0.08, 0.08),
+    roughness: 0.34,
+  });
+  const radiatorMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.26, metalness: 0.22 });
   const glassMat = new THREE.MeshPhysicalMaterial({
     color: 0xe6f4ff,
     transparent: true,
@@ -71,7 +78,13 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     roughness: 0.08,
     metalness: 0.12,
   });
-  const doorWoodMat = new THREE.MeshPhysicalMaterial({ color: 0xfbfcfd, roughness: 0.34, clearcoat: 0.15 });
+  const doorWoodMat = new THREE.MeshPhysicalMaterial({
+    color: 0xfbfcfd,
+    normalMap: textures.pbrPlaster.normalMap,
+    normalScale: new THREE.Vector2(0.07, 0.07),
+    roughness: 0.32,
+    clearcoat: 0.18,
+  });
   const entranceDoorOuterMat = new THREE.MeshStandardMaterial({
     map: textures.pbrOak.map,
     normalMap: textures.pbrOak.normalMap,
@@ -440,7 +453,10 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     6.45,
     new THREE.MeshStandardMaterial({
       map: textures.entranceBlackTile,
-      roughness: 0.38,
+      normalMap: textures.kitchenFloorNormal,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughnessMap: textures.kitchenFloorRough,
+      roughness: 0.42,
       metalness: 0.08,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -476,7 +492,9 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     1.9,
     new THREE.MeshStandardMaterial({
       map: textures.bathroomFloorBeige,
-      roughness: 0.42,
+      normalMap: textures.bathroomFloorNormal,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughness: 0.44,
     }),
     0.005
   );
@@ -513,18 +531,25 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     0.0,
     3.45,
     new THREE.MeshStandardMaterial({
-      map: textures.pbrWoodPlanks.map,
-      normalMap: textures.pbrWoodPlanks.normalMap,
+      map: textures.balconyDeck,
+      normalMap: textures.balconyDeckNormal,
       normalScale: new THREE.Vector2(0.85, 0.85),
       roughnessMap: textures.pbrWoodPlanks.roughnessMap,
-      color: 0x9b826c,
       roughness: 0.82,
     }),
     -0.02
   );
 
   // ===================== CEILING =====================
-  const ceilingMat = new THREE.MeshStandardMaterial({ color: 0xfbfcfd, roughness: 0.92, side: THREE.DoubleSide });
+  const ceilingMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrPlaster.map,
+    normalMap: textures.pbrPlaster.normalMap,
+    normalScale: new THREE.Vector2(0.18, 0.18),
+    roughnessMap: textures.pbrPlaster.roughnessMap,
+    color: 0xfbfcfd,
+    roughness: 0.92,
+    side: THREE.DoubleSide,
+  });
   const mainCeiling = new THREE.Mesh(new THREE.PlaneGeometry(APARTMENT_WIDTH + 0.4, APARTMENT_DEPTH + 0.4), ceilingMat);
   mainCeiling.rotation.x = Math.PI / 2;
   mainCeiling.position.set(APARTMENT_WIDTH / 2, H, APARTMENT_DEPTH / 2);

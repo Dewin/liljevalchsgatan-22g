@@ -89,8 +89,19 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
     color: 0xc2654c,
     roughness: 0.82,
   });
-  const darkRoofMat = new THREE.MeshStandardMaterial({ color: 0x3b3f46, roughness: 0.85 });
-  const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x737880, roughness: 0.92 });
+  const darkRoofMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrRoofTiles.map,
+    normalMap: textures.pbrRoofTiles.normalMap,
+    color: 0x3b3f46,
+    roughness: 0.86,
+  });
+  const asphaltMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrTerrazzo.map,
+    normalMap: textures.pbrPlaster.normalMap,
+    normalScale: new THREE.Vector2(0.8, 0.8),
+    color: 0x626870,
+    roughness: 0.94,
+  });
 
   const cx = APARTMENT_WIDTH / 2;
   const cz = APARTMENT_DEPTH / 2;
@@ -251,16 +262,40 @@ export function buildExterior(textures: ApartmentTextures): ExteriorResult {
   addLamellhus(-4.5, -24.5, 11.0, 8.0, 6.2, -0.1, greyBlockFacadeMat, darkRoofMat, false);
 
   // Lightweight, realistic multi-tier 3D Swedish birch & spruce trees (0.01 MB instead of 456 MB scan!)
-  const birchTrunkMat = new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.85 });
+  const birchTrunkMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrPlaster.map,
+    normalMap: textures.pbrPlaster.normalMap,
+    normalScale: new THREE.Vector2(0.8, 0.8),
+    color: 0xe7e5e4,
+    roughness: 0.88,
+  });
   const pineTrunkMat = new THREE.MeshStandardMaterial({
     map: textures.pbrOak.map,
     normalMap: textures.pbrOak.normalMap,
     color: 0x5c4632,
     roughness: 0.92,
   });
-  const foliageLight = new THREE.MeshStandardMaterial({ color: 0x4b7d3b, roughness: 0.86 });
-  const foliageMid = new THREE.MeshStandardMaterial({ color: 0x3b6c34, roughness: 0.88 });
-  const foliageDark = new THREE.MeshStandardMaterial({ color: 0x264e2a, roughness: 0.9 });
+  const foliageLight = new THREE.MeshStandardMaterial({
+    map: textures.pbrGrass.map,
+    normalMap: textures.pbrGrass.normalMap,
+    normalScale: new THREE.Vector2(0.9, 0.9),
+    color: 0x7fb568,
+    roughness: 0.88,
+  });
+  const foliageMid = new THREE.MeshStandardMaterial({
+    map: textures.pbrGrass.map,
+    normalMap: textures.pbrGrass.normalMap,
+    normalScale: new THREE.Vector2(0.9, 0.9),
+    color: 0x5b914c,
+    roughness: 0.9,
+  });
+  const foliageDark = new THREE.MeshStandardMaterial({
+    map: textures.pbrGrass.map,
+    normalMap: textures.pbrGrass.normalMap,
+    normalScale: new THREE.Vector2(0.9, 0.9),
+    color: 0x3b693c,
+    roughness: 0.92,
+  });
 
   const treeSpots: [number, number, number, boolean][] = [
     [-7.5, -1.5, 9.6, true],

@@ -9,31 +9,6 @@ export interface StairwellResult {
   surfaces: PlatformSurface[];
 }
 
-function createSpeckledPlasterTexture(baseHex: string, speckles: string[]): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 3200; i++) {
-    ctx.fillStyle = speckles[i % speckles.length];
-    const x = (i * 73 + (i % 19) * 11) % 512;
-    const y = (i * 137 + (i % 23) * 7) % 512;
-    const r = 0.8 + (i % 3) * 0.7;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2.5, 2.5);
-  tex.anisotropy = 16;
-  return tex;
-}
-
 function createFloorSign(text: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -90,14 +65,28 @@ export function buildStairwell(textures: ApartmentTextures): StairwellResult {
     roughness: 0.42,
     metalness: 0.06,
   });
-  const darkLandingMat = new THREE.MeshStandardMaterial({ color: 0x3b3d40, roughness: 0.48, metalness: 0.08 });
+  const darkLandingMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrTerrazzo.map,
+    normalMap: textures.pbrTerrazzo.normalMap,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughnessMap: textures.pbrTerrazzo.roughnessMap,
+    color: 0x464e58,
+    roughness: 0.44,
+    metalness: 0.08,
+  });
   const wallMat = new THREE.MeshStandardMaterial({
-    map: createSpeckledPlasterTexture('#d2a866', ['#b88946', '#e0bc7d', '#9e7236', '#c69a58']),
-    roughness: 0.86,
+    map: textures.stairwellOchre,
+    normalMap: textures.pbrPlaster.normalMap,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughnessMap: textures.pbrPlaster.roughnessMap,
+    roughness: 0.88,
   });
   const redAccentMat = new THREE.MeshStandardMaterial({
-    map: createSpeckledPlasterTexture('#681822', ['#4a0f17', '#842430', '#380a10', '#9c3b46']),
-    roughness: 0.82,
+    map: textures.stairwellBurgundy,
+    normalMap: textures.pbrPlaster.normalMap,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughnessMap: textures.pbrPlaster.roughnessMap,
+    roughness: 0.84,
   });
   const brickMat = new THREE.MeshStandardMaterial({
     map: textures.brickExterior,
@@ -107,8 +96,20 @@ export function buildStairwell(textures: ApartmentTextures): StairwellResult {
     color: 0xf2ead6,
   });
   const railMat = new THREE.MeshStandardMaterial({ color: 0x47505c, metalness: 0.82, roughness: 0.24 });
-  const woodRailMat = new THREE.MeshStandardMaterial({ color: 0x5c3d24, roughness: 0.45 });
-  const doorMat = new THREE.MeshStandardMaterial({ color: 0x7c5330, roughness: 0.52 });
+  const woodRailMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrOak.map,
+    normalMap: textures.pbrOak.normalMap,
+    roughnessMap: textures.pbrOak.roughnessMap,
+    color: 0x6b472b,
+    roughness: 0.44,
+  });
+  const doorMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrOak.map,
+    normalMap: textures.pbrOak.normalMap,
+    roughnessMap: textures.pbrOak.roughnessMap,
+    color: 0x8a5e38,
+    roughness: 0.48,
+  });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f5, roughness: 0.4 });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd4d8de, metalness: 0.85, roughness: 0.2 });
   const glassMat = new THREE.MeshPhysicalMaterial({
