@@ -76,12 +76,17 @@ const furniture = buildFurniture(textures);
 const stairwell = buildStairwell(textures);
 const markers = buildMarkers();
 
-worldRoot.add(arch.group);
-worldRoot.add(arch.ceilingGroup);
-worldRoot.add(exterior.group);
-worldRoot.add(furniture.group);
-worldRoot.add(stairwell.group);
-worldRoot.add(markers.group);
+const meshWorldGroup = new THREE.Group();
+meshWorldGroup.add(arch.group);
+meshWorldGroup.add(arch.ceilingGroup);
+meshWorldGroup.add(exterior.group);
+meshWorldGroup.add(furniture.group);
+meshWorldGroup.add(stairwell.group);
+meshWorldGroup.add(markers.group);
+// Hidden while in 3D Splat (1:1) mode so zero "Paint" walls/furniture poke through the photorealistic splats!
+// (Their invisible colliders & stairwell floor surfaces remain 100% active for full walkable floor collision!)
+meshWorldGroup.visible = false;
+worldRoot.add(meshWorldGroup);
 
 const lighting = createLighting(scene, exterior, furniture);
 const audio = new AmbientAudio();
@@ -144,6 +149,7 @@ const hud = new HudController(app, {
   onToggleSplat: () => {
     const next = !unifiedSplats.enabled;
     unifiedSplats.setEnabled(next);
+    meshWorldGroup.visible = !next;
     return next;
   },
   onToggleLighting: () => {
@@ -158,7 +164,9 @@ const hud = new HudController(app, {
   onToggleView: () => {
     const next = controls.mode === 'fps' ? 'dollhouse' : 'fps';
     controls.setMode(next);
-    unifiedSplats.setEnabled(next === 'fps');
+    const splatsOn = next === 'fps';
+    unifiedSplats.setEnabled(splatsOn);
+    meshWorldGroup.visible = !splatsOn;
     renderer.shadowMap.needsUpdate = true;
     return next;
   },
