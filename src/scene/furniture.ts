@@ -71,10 +71,40 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     roughness: 0.88,
   });
   const pinkPillowMat = new THREE.MeshStandardMaterial({
+    map: textures.fluffyPinkPillow,
     normalMap: textures.pbrLinen.normalMap,
-    normalScale: new THREE.Vector2(0.45, 0.45),
-    color: 0xe8c5d1,
-    roughness: 0.94,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughness: 0.96,
+  });
+  const polkaPillowMat = new THREE.MeshStandardMaterial({
+    map: textures.polkaPillow,
+    normalMap: textures.pbrLinen.normalMap,
+    normalScale: new THREE.Vector2(0.5, 0.5),
+    roughness: 0.92,
+  });
+  const knittedThrowMat = new THREE.MeshStandardMaterial({
+    map: textures.knittedThrow,
+    normalMap: textures.pbrLinen.normalMap,
+    normalScale: new THREE.Vector2(0.65, 0.65),
+    roughness: 0.96,
+  });
+  const tuftedHeadboardMat = new THREE.MeshStandardMaterial({
+    map: textures.tuftedHeadboard,
+    normalMap: textures.pbrLinen.normalMap,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughness: 0.9,
+  });
+  const wickerMat = new THREE.MeshStandardMaterial({
+    map: textures.wickerGrey,
+    normalMap: textures.pbrLinen.normalMap,
+    normalScale: new THREE.Vector2(0.9, 0.9),
+    roughness: 0.85,
+  });
+  const saunaSlatsMat = new THREE.MeshStandardMaterial({
+    map: textures.saunaSlats,
+    normalMap: textures.pbrOak.normalMap,
+    normalScale: new THREE.Vector2(0.6, 0.6),
+    roughness: 0.72,
   });
   const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeef3f8, metalness: 0.96, roughness: 0.09 });
   const blackMetalMat = new THREE.MeshStandardMaterial({ color: 0x16191d, roughness: 0.28, metalness: 0.65 });
@@ -85,13 +115,17 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     color: 0x2c3036,
     roughness: 0.42,
   });
-  const screenMat = new THREE.MeshStandardMaterial({ color: 0x090b0f, roughness: 0.05, metalness: 0.72 });
+  const screenMat = new THREE.MeshStandardMaterial({
+    map: textures.tvScreenTex,
+    roughness: 0.08,
+    metalness: 0.55,
+  });
   const monitorGlowMat = new THREE.MeshStandardMaterial({
-    color: 0x111827,
+    map: textures.monitorScreen,
     emissive: 0x1e3a5f,
-    emissiveIntensity: 0.42,
-    roughness: 0.06,
-    metalness: 0.5,
+    emissiveIntensity: 0.25,
+    roughness: 0.1,
+    metalness: 0.35,
   });
   const marbleMat = new THREE.MeshPhysicalMaterial({
     map: textures.carraraMarble,
@@ -119,13 +153,6 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     normalMap: textures.pbrOak.normalMap,
     normalScale: new THREE.Vector2(0.4, 0.4),
     roughness: 0.58,
-  });
-  const woodLightMat = new THREE.MeshStandardMaterial({
-    map: textures.pbrOak.map,
-    normalMap: textures.pbrOak.normalMap,
-    roughnessMap: textures.pbrOak.roughnessMap,
-    color: 0xe6c396,
-    roughness: 0.62,
   });
   const oakCuttingMat = new THREE.MeshStandardMaterial({
     map: textures.pbrOak.map,
@@ -426,9 +453,9 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   for (const hx of [0.85, 1.42, 2.02, 2.6]) {
     rbox(0.48, 0.18, 0.14, hx, 0.92, 0.2, greyFabricMat, 0.045);
   }
-  const p1 = rbox(0.36, 0.34, 0.14, 1.22, 0.56, 0.36, darkGreyFabricMat, 0.05);
+  const p1 = rbox(0.36, 0.34, 0.14, 1.22, 0.56, 0.36, polkaPillowMat, 0.05);
   p1.rotation.set(-0.22, 0.2, 0.08);
-  const p2 = rbox(0.36, 0.34, 0.14, 2.24, 0.56, 0.36, darkGreyFabricMat, 0.05);
+  const p2 = rbox(0.36, 0.34, 0.14, 2.24, 0.56, 0.36, polkaPillowMat, 0.05);
   p2.rotation.set(-0.22, -0.18, -0.06);
 
   const rug = new THREE.Mesh(
@@ -584,8 +611,15 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   ovenFront.position.set(9.68, 1.42, 0.635);
   group.add(ovenFront);
 
-  // Cooktop + angled black hood
-  rbox(0.52, 0.02, 0.62, 7.26, 0.925, 1.15, screenMat, 0.004);
+  // Cooktop with photorealistic black-glass induction zone markings + angled black hood
+  rbox(0.52, 0.02, 0.62, 7.26, 0.925, 1.15, blackMetalMat, 0.004);
+  const cooktopFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.5, 0.6),
+    new THREE.MeshStandardMaterial({ map: textures.cooktopTop, roughness: 0.1, metalness: 0.35 })
+  );
+  cooktopFace.rotation.x = -Math.PI / 2;
+  cooktopFace.position.set(7.26, 0.937, 1.15);
+  group.add(cooktopFace);
   const hood = new THREE.Mesh(new RoundedBoxGeometry(0.45, 0.52, 0.68, 2, 0.015), screenMat);
   hood.position.set(7.18, 1.72, 1.15);
   hood.rotation.z = -0.35;
@@ -614,7 +648,14 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     group.add(stick, flame);
   }
 
-  rbox(0.56, 0.02, 0.42, 8.2, 0.922, 0.32, chromeMat, 0.004);
+  // Brushed stainless steel undermount kitchen sink with photorealistic top-down basin texture
+  const sinkTop = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.56, 0.42),
+    new THREE.MeshStandardMaterial({ map: textures.kitchenSinkTop, roughness: 0.24, metalness: 0.72 })
+  );
+  sinkTop.rotation.x = -Math.PI / 2;
+  sinkTop.position.set(8.2, 0.924, 0.32);
+  group.add(sinkTop);
   box(0.028, 0.32, 0.028, 8.2, 1.08, 0.14, blackMetalMat);
   box(0.028, 0.028, 0.16, 8.2, 1.24, 0.21, blackMetalMat);
 
@@ -696,20 +737,16 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   wavePlane.receiveShadow = true;
   group.add(wavePlane);
 
-  // Double bed pushed against z = 6.40 with tufted grey headboard + quilted diamond bedspread!
+  // Double bed pushed against z = 6.40 with photorealistic diamond-tufted headboard + quilted bedspread!
   addSoftShadow(2.05, 2.2, 1.72, 5.34);
-  rbox(1.88, 1.18, 0.14, 1.72, 0.62, 6.32, greyFabricMat, 0.04, true); // tufted headboard
-  // 3D diamond tuft buttons on headboard
-  for (const bx of [1.1, 1.4, 1.72, 2.04, 2.34]) {
-    for (const by of [0.78, 1.0]) {
-      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), darkGreyFabricMat);
-      btn.position.set(bx, by, 6.245);
-      group.add(btn);
-    }
-  }
+  rbox(1.88, 1.18, 0.14, 1.72, 0.62, 6.32, greyFabricMat, 0.04, true);
+  const headboardFace = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 1.14), tuftedHeadboardMat);
+  headboardFace.position.set(1.72, 0.62, 6.245);
+  headboardFace.rotation.y = Math.PI;
+  group.add(headboardFace);
   rbox(1.84, 0.48, 2.02, 1.72, 0.24, 5.32, quiltedBedMat, 0.055, true); // quilted bedspread
   // Folded cream knitted throw across foot of bed
-  rbox(1.86, 0.08, 0.48, 1.72, 0.47, 4.55, lightGreyFabricMat, 0.03);
+  rbox(1.86, 0.08, 0.48, 1.72, 0.47, 4.55, knittedThrowMat, 0.03);
   // Fluffy pink & white pillows along headboard (z = 6.08)
   rbox(0.44, 0.28, 0.18, 1.22, 0.6, 6.08, whiteMat, 0.06);
   rbox(0.44, 0.28, 0.18, 1.72, 0.6, 6.02, pinkPillowMat, 0.06);
@@ -813,13 +850,10 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   addBulb(4.32, 2.1, 5.22, 0.035, 0xffe7b8);
   addBulb(4.78, 2.1, 5.22, 0.035, 0xffe7b8);
   rbox(0.92, 0.06, 0.44, 4.54, 0.46, 6.18, saunaBenchMat, 0.012, true);
-  box(0.92, 0.42, 0.04, 4.54, 0.22, 5.98, saunaBenchMat);
-  rbox(0.72, 0.78, 0.03, 4.54, 1.15, 6.41, irPanels, 0.008);
-  rbox(0.03, 0.78, 0.62, 4.09, 1.15, 5.82, irPanels, 0.008);
+  box(0.92, 0.42, 0.04, 4.54, 0.22, 5.98, saunaSlatsMat);
+  rbox(0.76, 0.88, 0.03, 4.54, 1.2, 6.41, saunaSlatsMat, 0.008);
+  rbox(0.03, 0.88, 0.72, 4.09, 1.2, 5.82, saunaSlatsMat, 0.008);
   rbox(0.68, 0.28, 0.025, 4.54, 0.25, 5.95, irPanels, 0.008);
-  for (let i = -3; i <= 3; i++) {
-    box(0.025, 0.82, 0.015, 4.54 + i * 0.1, 1.15, 6.38, woodLightMat);
-  }
   rbox(0.02, 0.16, 0.1, 4.99, 1.45, 5.52, blackMetalMat, 0.005);
   box(0.025, 0.04, 0.06, 4.985, 1.48, 5.52, new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
 
@@ -836,8 +870,17 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   box(0.025, 0.28, 0.025, 5.16, 1.6, 5.52, blackMetalMat);
   box(0.025, 0.28, 0.025, 5.16, 1.6, 6.12, blackMetalMat);
   rbox(0.08, 0.52, 0.42, 5.19, 0.42, 5.95, whiteMat, 0.01);
-  // Dark grey woven doormat inside entrance door
-  rbox(0.75, 0.012, 0.46, 5.67, 0.01, 6.12, darkGreyFabricMat, 0.005);
+  // Dark grey ribbed coir doormat inside entrance door
+  rbox(
+    0.75,
+    0.014,
+    0.46,
+    5.67,
+    0.012,
+    6.12,
+    new THREE.MeshStandardMaterial({ map: textures.doormatTex, roughness: 0.96 }),
+    0.005
+  );
 
   for (const [sx, sy, sz, rotY] of [
     [5.12, 1.08, 2.42, -Math.PI / 2],
@@ -876,13 +919,32 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   const ceilPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.55, 8), chromeMat);
   ceilPipe.rotation.z = Math.PI / 2;
   ceilPipe.position.set(6.05, CEILING_HEIGHT - 0.18, 0.08);
-  // Floor drain grate
-  box(0.16, 0.008, 0.16, 5.88, 0.008, 0.92, chromeMat);
-  group.add(showerHead, ceilPipe);
+  // Detailed stainless steel floor drain grate (badrum-1.webp)
+  const drainMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.18, 0.18),
+    new THREE.MeshStandardMaterial({ map: textures.floorDrain, roughness: 0.35, metalness: 0.75 })
+  );
+  drainMesh.rotation.x = -Math.PI / 2;
+  drainMesh.position.set(5.88, 0.012, 0.92);
+  group.add(showerHead, ceilPipe, drainMesh);
 
-  // Vanity + soap dispenser + backlit mirror + towels + bathmat + WC
+  // Vanity with textured porcelain sink top + two-drawer front + soap dispenser + backlit mirror + knitted bathmat + WC
   addSoftShadow(0.5, 0.78, 6.62, 0.84, 0.008);
   rbox(0.42, 0.62, 0.68, 6.62, 0.56, 0.84, glossyWhiteMat, 0.015, true);
+  const vanityTopFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.66, 0.4),
+    new THREE.MeshStandardMaterial({ map: textures.bathVanityTop, roughness: 0.14 })
+  );
+  vanityTopFace.rotation.x = -Math.PI / 2;
+  vanityTopFace.rotation.z = Math.PI / 2;
+  vanityTopFace.position.set(6.62, 0.873, 0.84);
+  const vanityFrontFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.66, 0.58),
+    new THREE.MeshStandardMaterial({ map: textures.bathVanityFront, roughness: 0.18 })
+  );
+  vanityFrontFace.rotation.y = -Math.PI / 2;
+  vanityFrontFace.position.set(6.405, 0.56, 0.84);
+  group.add(vanityTopFace, vanityFrontFace);
   box(0.025, 0.16, 0.025, 6.72, 0.94, 0.84, blackMetalMat);
   box(0.09, 0.025, 0.025, 6.68, 1.0, 0.84, blackMetalMat);
   // Pink soap bottle on vanity (exact match to badrum-1.webp!)
@@ -893,7 +955,7 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   box(0.03, 0.84, 0.66, 6.81, 1.52, 0.84, mirrorMat);
   addBulb(6.77, 2.0, 0.84, 0.05, 0xffffff);
   rbox(0.06, 0.48, 0.24, 6.78, 1.48, 0.34, darkGreyFabricMat, 0.02);
-  rbox(0.55, 0.018, 0.85, 6.08, 0.014, 1.38, lightGreyFabricMat, 0.008);
+  rbox(0.55, 0.018, 0.85, 6.08, 0.014, 1.38, knittedThrowMat, 0.008);
   addSoftShadow(0.62, 0.46, 6.52, 1.52, 0.008);
   rbox(0.56, 0.42, 0.36, 6.52, 0.21, 1.52, glossyWhiteMat, 0.06, true);
   rbox(0.18, 0.46, 0.36, 6.72, 0.62, 1.52, glossyWhiteMat, 0.04);
@@ -918,9 +980,9 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   group.add(tableTop, tableRim, tableLeg);
   colliders.push({ minX: -1.02, maxX: -0.35, minZ: 1.3, maxZ: 2.0, active: true });
 
-  rbox(0.42, 0.05, 0.42, -0.68, 0.45, 2.25, greyFabricMat, 0.02);
-  rbox(0.42, 0.42, 0.05, -0.68, 0.66, 2.44, greyFabricMat, 0.02);
-  rbox(0.42, 0.05, 0.42, -0.68, 0.45, 1.12, greyFabricMat, 0.02);
+  rbox(0.42, 0.05, 0.42, -0.68, 0.45, 2.25, wickerMat, 0.02);
+  rbox(0.42, 0.42, 0.05, -0.68, 0.66, 2.44, wickerMat, 0.02);
+  rbox(0.42, 0.05, 0.42, -0.68, 0.45, 1.12, wickerMat, 0.02);
 
   const grillBowl = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 12), screenMat);
   grillBowl.position.set(-0.98, 0.74, 1.05);

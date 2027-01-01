@@ -106,6 +106,21 @@ export interface ApartmentTextures {
   sofaGreyFabric: THREE.Texture;
   carraraMarble: THREE.Texture;
   ovenFrontReal: THREE.Texture;
+  tuftedHeadboard: THREE.Texture;
+  fluffyPinkPillow: THREE.Texture;
+  knittedThrow: THREE.Texture;
+  swedishInteriorDoor: THREE.Texture;
+  cooktopTop: THREE.Texture;
+  kitchenSinkTop: THREE.Texture;
+  saunaSlats: THREE.Texture;
+  wickerGrey: THREE.Texture;
+  polkaPillow: THREE.Texture;
+  monitorScreen: THREE.Texture;
+  tvScreenTex: THREE.Texture;
+  bathVanityTop: THREE.Texture;
+  bathVanityFront: THREE.Texture;
+  floorDrain: THREE.Texture;
+  doormatTex: THREE.Texture;
 }
 
 export function createApartmentTextures(): ApartmentTextures {
@@ -225,6 +240,151 @@ export function createApartmentTextures(): ApartmentTextures {
     1
   );
 
+  // Dark charcoal sofa throw pillows with crisp white micro-dot pattern (vardagsrum-1.webp!)
+  const polkaPillow = createCanvasTexture(
+    256,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#2c3138';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#d8dde4';
+      const step = 16;
+      for (let y = 0; y < h; y += step) {
+        for (let x = 0; x < w; x += step) {
+          const ox = (y / step) % 2 === 0 ? 0 : step / 2;
+          ctx.beginPath();
+          ctx.arc(x + ox + 4, y + 4, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    },
+    2,
+    2
+  );
+
+  // Subtle modern dark desktop monitor screen
+  const monitorScreen = createCanvasTexture(512, 288, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#0f172a');
+    g.addColorStop(0.5, '#1e293b');
+    g.addColorStop(1, '#0b1120');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    // Subtle dark-mode window + taskbar
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+    ctx.fillRect(42, 28, 428, 222);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(42, 28, 428, 18);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+    for (let i = 0; i < 9; i++) {
+      ctx.fillRect(62, 62 + i * 18, 90 + ((i * 57) % 210), 7);
+    }
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+    ctx.fillRect(0, h - 18, w, 18);
+  });
+
+  // Subtle OLED TV glass reflection
+  const tvScreenTex = createCanvasTexture(512, 288, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#141820');
+    g.addColorStop(0.45, '#090b10');
+    g.addColorStop(0.55, '#12161e');
+    g.addColorStop(1, '#06080c');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    // Faint diagonal window reflection across glass
+    ctx.fillStyle = 'rgba(255,255,255,0.035)';
+    ctx.beginPath();
+    ctx.moveTo(80, 0);
+    ctx.lineTo(220, 0);
+    ctx.lineTo(130, h);
+    ctx.lineTo(-10, h);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // Bathroom porcelain sink basin top-down (badrum-1.webp)
+  const bathVanityTop = createCanvasTexture(512, 384, (ctx, w, h) => {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#d8dee6';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    // Recessed rectangular basin
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.55, 20, w * 0.5, h * 0.55, 210);
+    bg.addColorStop(0, '#dde3ea');
+    bg.addColorStop(0.7, '#eef2f6');
+    bg.addColorStop(1, '#d2d8e0');
+    ctx.fillStyle = bg;
+    ctx.fillRect(46, 72, w - 92, h - 108);
+    ctx.strokeStyle = '#b8c0cc';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(46, 72, w - 92, h - 108);
+    // Chrome drain
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.arc(w * 0.5, h * 0.54, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  });
+
+  // Bathroom two-drawer white vanity front with recessed chrome handles (badrum-1.webp)
+  const bathVanityFront = createCanvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#f6f8fa';
+    ctx.fillRect(0, 0, w, h);
+    // Drawer seam in middle
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, h / 2 - 3, w, 6);
+    ctx.strokeStyle = '#dbe1e8';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, w - 6, h - 6);
+    // Recessed brushed silver handles
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(w * 0.36, h * 0.08, w * 0.28, 16);
+    ctx.fillRect(w * 0.36, h * 0.56, w * 0.28, 16);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(w * 0.36, h * 0.08, w * 0.28, 5);
+    ctx.fillRect(w * 0.36, h * 0.56, w * 0.28, 5);
+  });
+
+  // Stainless steel bathroom floor drain (badrum-1.webp)
+  const floorDrain = createCanvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, 86, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#94a3b8';
+    for (let y = 58; y < 200; y += 22) {
+      ctx.fillRect(46, y, 164, 10);
+    }
+  });
+
+  // Dark charcoal ribbed coir entrance doormat
+  const doormatTex = createCanvasTexture(
+    256,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = '#25282e';
+      ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 8) {
+        ctx.fillStyle = y % 16 === 0 ? '#32363e' : '#1b1e23';
+        ctx.fillRect(0, y, w, 4);
+      }
+      ctx.strokeStyle = '#14161a';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, w - 10, h - 10);
+    },
+    1,
+    1
+  );
+
   return {
     pbrPlaster: loadPbr('grey_plaster', 3, 2),
     pbrMarble: loadPbr('marble_01', 2, 1),
@@ -279,5 +439,20 @@ export function createApartmentTextures(): ApartmentTextures {
     sofaGreyFabric: loadTex('./textures/sofa-grey-fabric.webp', 4, 4),
     carraraMarble: loadTex('./textures/carrara-marble.webp', 2, 1),
     ovenFrontReal: loadTex('./textures/oven-front-real.webp', 1, 1),
+    tuftedHeadboard: loadTex('./textures/tufted-headboard.webp', 1, 1),
+    fluffyPinkPillow: loadTex('./textures/fluffy-pink-pillow.webp', 1, 1),
+    knittedThrow: loadTex('./textures/knitted-throw.webp', 2, 2),
+    swedishInteriorDoor: loadTex('./textures/swedish-interior-door.webp', 1, 1),
+    cooktopTop: loadTex('./textures/cooktop-top.webp', 1, 1),
+    kitchenSinkTop: loadTex('./textures/kitchen-sink-top.webp', 1, 1),
+    saunaSlats: loadTex('./textures/sauna-slats.webp', 1, 1),
+    wickerGrey: loadTex('./textures/wicker-grey.webp', 2, 2),
+    polkaPillow,
+    monitorScreen,
+    tvScreenTex,
+    bathVanityTop,
+    bathVanityFront,
+    floorDrain,
+    doormatTex,
   };
 }

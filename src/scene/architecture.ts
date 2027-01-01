@@ -77,11 +77,11 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
     metalness: 0.12,
   });
   const doorWoodMat = new THREE.MeshPhysicalMaterial({
-    color: 0xfbfcfd,
+    map: textures.swedishInteriorDoor,
     normalMap: textures.pbrPlaster.normalMap,
-    normalScale: new THREE.Vector2(0.07, 0.07),
-    roughness: 0.32,
-    clearcoat: 0.18,
+    normalScale: new THREE.Vector2(0.06, 0.06),
+    roughness: 0.34,
+    clearcoat: 0.16,
   });
   const entranceDoorOuterMat = new THREE.MeshStandardMaterial({
     map: textures.pbrOak.map,
@@ -341,20 +341,6 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
       panel.castShadow = true;
       panel.receiveShadow = true;
       leafGroup.add(panel);
-
-      // Decorative recessed panel moldings on white Swedish interior doors (like in sovrum-hoger-2.webp!)
-      if (opts.style === 'standard') {
-        for (const py of [0.58, 1.48]) {
-          const inset = new THREE.Mesh(
-            opts.axis === 'x'
-              ? new THREE.BoxGeometry(opts.width * 0.68, 0.64, thick + 0.01)
-              : new THREE.BoxGeometry(thick + 0.01, 0.64, opts.width * 0.68),
-            new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 })
-          );
-          inset.position.set(opts.axis === 'x' ? offset : 0, py, opts.axis === 'z' ? offset : 0);
-          leafGroup.add(inset);
-        }
-      }
 
       const handle = new THREE.Mesh(
         opts.axis === 'x' ? new THREE.BoxGeometry(0.12, 0.026, 0.11) : new THREE.BoxGeometry(0.11, 0.026, 0.12),
