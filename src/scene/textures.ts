@@ -122,6 +122,9 @@ export interface ApartmentTextures {
   floorDrain: THREE.Texture;
   doormatTex: THREE.Texture;
   tvLondonReal: THREE.Texture;
+  whiteWallpaper: THREE.Texture;
+  whiteWallpaperNormal: THREE.Texture;
+  botanicalLeaf: THREE.Texture;
 }
 
 export function createApartmentTextures(): ApartmentTextures {
@@ -456,5 +459,8 @@ export function createApartmentTextures(): ApartmentTextures {
     floorDrain,
     doormatTex,
     tvLondonReal: loadTex('./textures/tv-london-real.webp', 1, 1),
+    whiteWallpaper: loadTex('./textures/white-wallpaper.webp', 3, 2),
+    whiteWallpaperNormal: loadTex('./textures/white-wallpaper-normal.webp', 3, 2, true),
+    botanicalLeaf: loadTex('./textures/botanical-leaf.webp', 1, 1),
   };
 }

@@ -19,11 +19,12 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   const H = CEILING_HEIGHT;
   const WALL_OUTER = 0.2;
 
-  // Warm Scandinavian matte off-white painted walls (subtle plaster micro-normal, balanced daylight contrast!)
+  // Authentic Swedish matte off-white painted wallpaper (målartapet) with subtle micro-weave & normal map!
   const whiteWallMat = new THREE.MeshStandardMaterial({
-    normalMap: textures.pbrPlaster.normalMap,
-    normalScale: new THREE.Vector2(0.14, 0.14),
-    color: 0xf0efec,
+    map: textures.whiteWallpaper,
+    normalMap: textures.whiteWallpaperNormal,
+    normalScale: new THREE.Vector2(0.32, 0.32),
+    color: 0xf4f3ef,
     roughness: 0.9,
   });
   const kitchenWallMat = new THREE.MeshStandardMaterial({
@@ -587,7 +588,7 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   addRadiator(0.06, 5.1, 1.1, 'z');   // Sovrum vänster window
   addRadiator(9.98, 4.6, 1.1, 'z');   // Sovrum höger window
 
-  // ===================== BASEBOARDS (GOLVLISTER) =====================
+  // ===================== BASEBOARDS (GOLVLISTER) & CEILING MOLDINGS (TAKLISTER) =====================
   addBaseboard(0.01, 0.01, 5.14, 0.01);
   addBaseboard(0.01, 3.68, 5.14, 3.68);
   addBaseboard(0.01, 0.01, 0.01, 2.38);
@@ -595,6 +596,22 @@ export function buildArchitecture(textures: ApartmentTextures): ArchitectureResu
   addBaseboard(6.97, 3.28, 10.04, 3.28);
   addBaseboard(0.01, 6.44, 3.94, 6.44);
   addBaseboard(6.92, 6.44, 10.04, 6.44);
+
+  // Subtle white ceiling cove moldings (taklister) around Vardagsrum for architectural depth
+  function addCrownMolding(x1: number, z1: number, x2: number, z2: number) {
+    const isX = Math.abs(x2 - x1) > Math.abs(z2 - z1);
+    const len = isX ? Math.abs(x2 - x1) : Math.abs(z2 - z1);
+    const mesh = new THREE.Mesh(
+      isX ? new THREE.BoxGeometry(len, 0.045, 0.032) : new THREE.BoxGeometry(0.032, 0.045, len),
+      trimMat
+    );
+    mesh.position.set((x1 + x2) / 2, H - 0.022, (z1 + z2) / 2);
+    group.add(mesh);
+  }
+  addCrownMolding(0.01, 0.015, 5.15, 0.015);
+  addCrownMolding(0.01, 3.68, 5.15, 3.68);
+  addCrownMolding(0.015, 0.01, 0.015, 3.68);
+  addCrownMolding(5.13, 0.01, 5.13, 3.68);
 
   // ===================== INTERIOR WALLS =====================
   addBox(0, 3.69, 5.15, 3.81, 0, H, whiteWallMat);

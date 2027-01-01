@@ -295,33 +295,154 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
     group.add(rod);
   }
 
-  /** Lightweight sculpted indoor potted plant (0.01 ms GPU cost instead of 150k-poly raw scans!) */
-  const potMat = new THREE.MeshStandardMaterial({ color: 0xe2e6eb, roughness: 0.45 });
-  const soilMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.95 });
-  const plantLightGreenMat = new THREE.MeshStandardMaterial({ color: 0x458042, roughness: 0.68 });
+  /** Sculpted realistic indoor potted plant with woody stems and curved botanical veined leaves! */
+  const potMat = new THREE.MeshStandardMaterial({
+    color: 0xe6e8eb,
+    normalMap: textures.pbrPlaster.normalMap,
+    normalScale: new THREE.Vector2(0.18, 0.18),
+    roughness: 0.42,
+  });
+  const soilMat = new THREE.MeshStandardMaterial({
+    map: textures.pbrGrass.map,
+    color: 0x3b2c20,
+    roughness: 0.96,
+  });
+  const stemMat = new THREE.MeshStandardMaterial({ color: 0x4a3b2c, roughness: 0.88 });
+  const leafTexMat = new THREE.MeshStandardMaterial({
+    map: textures.botanicalLeaf,
+    alphaTest: 0.45,
+    roughness: 0.42,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+  });
+  // Shared curved arched leaf geometry (natural downward droop + slight V-cup along midrib)
+  const curvedLeafGeo = new THREE.PlaneGeometry(0.17, 0.25, 3, 5);
+  {
+    const lpos = curvedLeafGeo.attributes.position;
+    for (let i = 0; i < lpos.count; i++) {
+      const lx = lpos.getX(i);
+      const ly = lpos.getY(i) + 0.125; // pivot at stem base (0..0.25)
+      const t = ly / 0.25;
+      const droop = -Math.pow(t, 1.8) * 0.065;
+      const cup = Math.abs(lx) * 0.18;
+      lpos.setY(i, ly);
+      lpos.setZ(i, droop + cup);
+    }
+    curvedLeafGeo.computeVertexNormals();
+  }
+
   function addPlant(x: number, y: number, z: number, scale = 1) {
     const pGroup = new THREE.Group();
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.1 * scale, 0.24 * scale, 12), potMat);
+    // Ribbed tapered ceramic pot with subtle rim
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.135 * scale, 0.098 * scale, 0.24 * scale, 18), potMat);
     pot.position.y = 0.12 * scale;
-    const soil = new THREE.Mesh(new THREE.CircleGeometry(0.13 * scale, 10), soilMat);
+    pot.castShadow = true;
+    pot.receiveShadow = true;
+    const potRim = new THREE.Mesh(new THREE.TorusGeometry(0.134 * scale, 0.01 * scale, 8, 18), potMat);
+    potRim.rotation.x = Math.PI / 2;
+    potRim.position.y = 0.238 * scale;
+    const soil = new THREE.Mesh(new THREE.CircleGeometry(0.128 * scale, 14), soilMat);
     soil.rotation.x = -Math.PI / 2;
-    soil.position.y = 0.235 * scale;
-    pGroup.add(pot, soil);
-    const stems = scale > 1.2 ? 9 : 6;
-    for (let i = 0; i < stems; i++) {
-      const a = (i / stems) * Math.PI * 2;
-      const tier = (i % 3) / 2;
-      const h = (0.28 + tier * 0.34) * scale;
-      const sp = (0.09 + tier * 0.1) * scale;
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.1 * scale, 7, 5), i % 2 === 0 ? plantGreenMat : plantLightGreenMat);
-      leaf.scale.set(0.75, 0.16, 1.55);
-      leaf.position.set(Math.cos(a) * sp, 0.22 * scale + h * 0.85, Math.sin(a) * sp);
-      leaf.rotation.y = -a + Math.PI / 2;
-      leaf.rotation.x = 0.28;
-      pGroup.add(leaf);
+    soil.position.y = 0.228 * scale;
+    pGroup.add(pot, potRim, soil);
+
+    const isTall = scale >= 1.2;
+    const stemCount = isTall ? 5 : 4;
+    const leavesPerStem = isTall ? 7 : 4;
+
+    for (let s = 0; s < stemCount; s++) {
+      const sa = (s / stemCount) * Math.PI * 2 + 0.4;
+      const stemH = (isTall ? 0.55 + (s % 3) * 0.18 : 0.16 + (s % 2) * 0.07) * scale;
+      const lean = (0.06 + (s % 2) * 0.04) * scale;
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.006 * scale, 0.012 * scale, stemH, 6),
+        stemMat
+      );
+      stem.position.set(Math.cos(sa) * lean * 0.5, 0.22 * scale + stemH * 0.48, Math.sin(sa) * lean * 0.5);
+      stem.rotation.z = -Math.cos(sa) * 0.14;
+      stem.rotation.x = Math.sin(sa) * 0.14;
+      pGroup.add(stem);
+
+      for (let l = 0; l < leavesPerStem; l++) {
+        const frac = 0.35 + (l / Math.max(1, leavesPerStem - 1)) * 0.65;
+        const la = sa + l * 2.399; // golden angle phyllotaxis!
+        const leaf = new THREE.Mesh(curvedLeafGeo, leafTexMat);
+        const lScale = scale * (isTall ? 0.95 - frac * 0.25 : 0.58 - frac * 0.12);
+        leaf.scale.setScalar(lScale);
+        leaf.position.set(
+          Math.cos(sa) * lean * frac,
+          0.22 * scale + stemH * frac,
+          Math.sin(sa) * lean * frac
+        );
+        leaf.rotation.order = 'YXZ';
+        leaf.rotation.y = la;
+        leaf.rotation.x = 0.68 + (l % 3) * 0.18;
+        leaf.castShadow = true;
+        pGroup.add(leaf);
+      }
     }
     pGroup.position.set(x, y, z);
     group.add(pGroup);
+  }
+
+  /** Plump pinched-corner throw pillow geometry (real soft cushion instead of stiff box!) */
+  const pillowGeo = new THREE.SphereGeometry(0.5, 16, 12);
+  {
+    const p = pillowGeo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const vx = p.getX(i);
+      const vy = p.getY(i);
+      const vz = p.getZ(i);
+      // Square-ish pillow silhouette with soft puffed center and tapered edges
+      const sx = Math.sign(vx) * Math.pow(Math.abs(vx) * 2, 0.72) * 0.5;
+      const sy = Math.sign(vy) * Math.pow(Math.abs(vy) * 2, 0.72) * 0.5;
+      const edgeFade = Math.max(0.15, 1 - (sx * sx + sy * sy) * 1.4);
+      p.setXYZ(i, sx, sy, vz * 0.36 * edgeFade);
+    }
+    pillowGeo.computeVertexNormals();
+  }
+  function addSoftPillow(
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+    mat: THREE.Material,
+    rx = -0.22,
+    ry = 0,
+    rz = 0
+  ) {
+    const m = new THREE.Mesh(pillowGeo, mat);
+    m.scale.set(w, h, d * 2.4);
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
+    return m;
+  }
+
+  /** Soft draped knitted throw blanket over sofa chaise edge */
+  function addDrapedThrow(x: number, yTop: number, zFront: number, width: number, depthTop: number, dropH: number, mat: THREE.Material) {
+    const shape = new THREE.Shape();
+    shape.moveTo(-depthTop, 0.015);
+    shape.lineTo(0, 0.015);
+    shape.quadraticCurveTo(0.055, 0.015, 0.055, -0.045);
+    shape.lineTo(0.055, -dropH);
+    shape.lineTo(0.032, -dropH);
+    shape.lineTo(0.032, -0.035);
+    shape.quadraticCurveTo(0.032, -0.008, 0, -0.008);
+    shape.lineTo(-depthTop, -0.008);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 });
+    geo.translate(0, 0, -width / 2);
+    geo.rotateY(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, yTop, zFront);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
   }
 
   function addErgonomicOfficeChair(x: number, z: number, rotY: number) {
@@ -436,62 +557,151 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   // =========================================================================
   // 1. VARDAGSRUM (x: 0..5.20, z: 0..3.75)
   // =========================================================================
-  // Exact modern Scandinavian Grey U-Sofa matching vardagsrum-1.webp (fast 60 FPS geometry!)
-  addSoftShadow(3.3, 1.35, 1.72, 0.62);
-  addSoftShadow(1.1, 1.15, 0.72, 1.48);
-  addSoftShadow(1.05, 1.0, 2.74, 1.42);
-  rbox(2.92, 0.18, 0.92, 1.72, 0.13, 0.55, greyFabricMat, 0.03, true);
-  rbox(0.9, 0.18, 0.95, 0.72, 0.13, 1.48, greyFabricMat, 0.03, true);
-  rbox(0.86, 0.18, 0.82, 2.74, 0.13, 1.42, greyFabricMat, 0.03, true);
+  // Sculpted Modern Scandinavian Grey U-Sofa matching vardagsrum-1.webp (plush cushions, angled backs, armrests, chrome feet, soft pillows & draped throws!)
+  addSoftShadow(3.35, 1.35, 1.72, 0.62);
+  addSoftShadow(1.1, 1.2, 0.72, 1.48);
+  addSoftShadow(1.08, 1.05, 2.74, 1.42);
+  // Dark low cylindrical sofa feet (0.04m lift off floor for realistic shadow gap!)
+  for (const [fx, fz] of [
+    [0.34, 0.18],
+    [0.34, 1.88],
+    [1.12, 1.88],
+    [1.72, 0.18],
+    [3.12, 0.18],
+    [2.36, 1.78],
+    [3.12, 1.78],
+  ]) {
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.05, 10), blackMetalMat);
+    foot.position.set(fx, 0.025, fz);
+    group.add(foot);
+  }
+  // Upholstered U-base frame raised 4cm off floor
+  rbox(2.94, 0.19, 0.92, 1.72, 0.145, 0.56, greyFabricMat, 0.04, true);
+  rbox(0.92, 0.19, 0.96, 0.72, 0.145, 1.48, greyFabricMat, 0.04, true);
+  rbox(0.88, 0.19, 0.84, 2.74, 0.145, 1.42, greyFabricMat, 0.04, true);
+  // Plush rounded seat cushions with deeper bevels
   for (const sx of [0.72, 1.4, 2.06, 2.74]) {
-    rbox(0.65, 0.18, 0.82, sx, 0.31, 0.59, greyFabricMat, 0.055);
+    rbox(0.65, 0.19, 0.82, sx, 0.325, 0.59, greyFabricMat, 0.075);
   }
-  rbox(0.86, 0.18, 0.96, 0.72, 0.31, 1.48, greyFabricMat, 0.055);
-  rbox(0.84, 0.18, 0.84, 2.74, 0.31, 1.42, greyFabricMat, 0.055);
-  rbox(0.42, 0.04, 0.65, 2.92, 0.415, 1.55, lightGreyFabricMat, 0.015);
-  rbox(2.92, 0.48, 0.22, 1.72, 0.62, 0.18, greyFabricMat, 0.05);
-  for (const hx of [0.85, 1.42, 2.02, 2.6]) {
-    rbox(0.48, 0.18, 0.14, hx, 0.92, 0.2, greyFabricMat, 0.045);
+  rbox(0.88, 0.19, 0.96, 0.72, 0.325, 1.48, greyFabricMat, 0.075);
+  rbox(0.86, 0.19, 0.84, 2.74, 0.325, 1.42, greyFabricMat, 0.075);
+  // Left cushioned armrest along balcony side of sofa (x = 0.27)
+  rbox(0.18, 0.42, 1.15, 0.27, 0.38, 0.68, greyFabricMat, 0.065);
+  // Contoured back frame + plush angled back cushions (tilted 11° for natural ergonomic silhouette!)
+  rbox(2.94, 0.52, 0.20, 1.72, 0.58, 0.16, greyFabricMat, 0.06);
+  for (const bx of [0.72, 1.4, 2.06, 2.74]) {
+    const backCush = rbox(0.64, 0.44, 0.17, bx, 0.60, 0.28, greyFabricMat, 0.07);
+    backCush.rotation.x = -0.18;
+    // Adjustable sculpted headrest on dual chrome stalks (exact match to vardagsrum-1.webp!)
+    for (const st of [-0.14, 0.14]) {
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.14, 8), chromeMat);
+      stalk.position.set(bx + st, 0.85, 0.22);
+      stalk.rotation.x = 0.12;
+      group.add(stalk);
+    }
+    const head = rbox(0.54, 0.17, 0.13, bx, 0.93, 0.25, greyFabricMat, 0.06);
+    head.rotation.x = 0.14;
   }
-  const p1 = rbox(0.36, 0.34, 0.14, 1.22, 0.56, 0.36, polkaPillowMat, 0.05);
-  p1.rotation.set(-0.22, 0.2, 0.08);
-  const p2 = rbox(0.36, 0.34, 0.14, 2.24, 0.56, 0.36, polkaPillowMat, 0.05);
-  p2.rotation.set(-0.22, -0.18, -0.06);
+  // Soft sculpted throw pillows (2 polka-dot dark + 2 light-grey plush linen pillows nestled into corners!)
+  addSoftPillow(0.42, 0.38, 0.16, 1.14, 0.56, 0.42, polkaPillowMat, -0.24, 0.26, 0.08);
+  addSoftPillow(0.40, 0.36, 0.16, 1.46, 0.55, 0.40, lightGreyFabricMat, -0.22, -0.12, -0.06);
+  addSoftPillow(0.42, 0.38, 0.16, 2.14, 0.56, 0.42, polkaPillowMat, -0.24, -0.22, -0.07);
+  addSoftPillow(0.40, 0.36, 0.16, 2.46, 0.55, 0.40, lightGreyFabricMat, -0.20, 0.18, 0.05);
+  // Soft draped grey knitted throws over BOTH chaise ends (exact match to vardagsrum-1.webp!)
+  addDrapedThrow(0.72, 0.425, 1.94, 0.62, 0.44, 0.32, greyFabricMat);
+  addDrapedThrow(2.74, 0.425, 1.82, 0.68, 0.52, 0.32, greyFabricMat);
 
-  const rug = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.15, 1.52),
-    new THREE.MeshStandardMaterial({
-      map: textures.livingRug,
-      normalMap: textures.pbrLinen.normalMap,
-      normalScale: new THREE.Vector2(0.65, 0.65),
-      roughnessMap: textures.pbrLinen.roughnessMap,
-      roughness: 0.96,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-    })
-  );
-  rug.rotation.x = -Math.PI / 2;
-  rug.position.set(1.75, 0.022, 1.78);
-  rug.receiveShadow = true;
-  group.add(rug);
+  // Real 3D thick woven vintage area rug (1.2cm thick beveled low-pile rug with woven hem!)
+  const rugMat = new THREE.MeshStandardMaterial({
+    map: textures.livingRug,
+    normalMap: textures.pbrLinen.normalMap,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughnessMap: textures.pbrLinen.roughnessMap,
+    color: 0xd8d4ce,
+    roughness: 0.96,
+  });
+  const rugSlab = rbox(2.05, 0.014, 1.42, 1.75, 0.008, 1.76, rugMat, 0.006, false);
+  rugSlab.castShadow = false;
 
-  // Weathered grey-wood coffee table with 2 curved pillar legs + lace runner (matches vardagsrum-1.webp!)
-  addSoftShadow(1.3, 0.8, 1.75, 1.78, 0.028);
-  rbox(1.18, 0.055, 0.68, 1.75, 0.45, 1.78, coffeeTableMat, 0.06, true);
-  box(0.88, 0.005, 0.22, 1.75, 0.48, 1.78, whiteMat); // white table runner
-  for (const px of [1.46, 2.04]) {
-    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.42, 18), coffeeTableMat);
-    pillar.scale.set(0.72, 1, 1.45);
-    pillar.position.set(px, 0.21, 1.78);
+  // Sculpted Oval/Stadium Weathered Grey-Wood Coffee Table + Ceramic Vase + Fluffy Pampas Grass (vardagsrum-1.webp!)
+  addSoftShadow(1.32, 0.82, 1.75, 1.78, 0.018);
+  {
+    const tw = 1.22;
+    const td = 0.66;
+    const r = td / 2;
+    const halfFlat = tw / 2 - r;
+    const ovalShape = new THREE.Shape();
+    ovalShape.absarc(-halfFlat, 0, r, Math.PI / 2, (Math.PI * 3) / 2, false);
+    ovalShape.absarc(halfFlat, 0, r, -Math.PI / 2, Math.PI / 2, false);
+    ovalShape.closePath();
+    const topGeo = new THREE.ExtrudeGeometry(ovalShape, {
+      depth: 0.036,
+      bevelEnabled: true,
+      bevelThickness: 0.012,
+      bevelSize: 0.012,
+      bevelSegments: 4,
+      curveSegments: 24,
+    });
+    topGeo.rotateX(Math.PI / 2);
+    // Normalize top-down UVs so coffeeTableWood planks map cleanly across the oval top
+    const uv = topGeo.attributes.uv;
+    const pos = topGeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      uv.setXY(i, (pos.getX(i) + tw / 2) / tw, (pos.getZ(i) + td / 2) / td);
+    }
+    const ovalTop = new THREE.Mesh(topGeo, coffeeTableMat);
+    ovalTop.position.set(1.75, 0.47, 1.78);
+    ovalTop.castShadow = true;
+    ovalTop.receiveShadow = true;
+    group.add(ovalTop);
+    colliders.push({ minX: 1.75 - tw / 2, maxX: 1.75 + tw / 2, minZ: 1.78 - td / 2, maxZ: 1.78 + td / 2, active: true });
+  }
+  // White woven table runner across oval tabletop
+  rbox(0.84, 0.006, 0.22, 1.75, 0.486, 1.78, knittedThrowMat, 0.002);
+  // Two sculpted elliptical weathered grey-wood pedestal legs
+  for (const px of [1.44, 2.06]) {
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.12, 0.43, 22), coffeeTableMat);
+    pillar.scale.set(0.75, 1, 1.5);
+    pillar.position.set(px, 0.22, 1.78);
     pillar.castShadow = true;
     pillar.receiveShadow = true;
     group.add(pillar);
   }
-  const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.22, 14), glossyWhiteMat);
-  vase.position.set(1.75, 0.58, 1.78);
+  // Iconic white ceramic vase with tall feathery beige pampas grass reeds (vardagsrum-1.webp!)
+  const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.072, 0.22, 18), glossyWhiteMat);
+  vase.position.set(1.62, 0.59, 1.74);
+  vase.castShadow = true;
   group.add(vase);
-  rbox(0.24, 0.026, 0.18, 1.42, 0.49, 1.78, darkGreyFabricMat, 0.005);
-  rbox(0.2, 0.022, 0.15, 1.43, 0.514, 1.78, whiteMat, 0.004);
+  const reedMat = new THREE.MeshStandardMaterial({ color: 0xc2b299, roughness: 0.92 });
+  const plumeMat = new THREE.MeshStandardMaterial({
+    map: textures.fluffyPinkPillow,
+    color: 0xe6dcc8,
+    roughness: 0.96,
+  });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const tilt = 0.16 + (i % 3) * 0.09;
+    const rh = 0.34 + (i % 4) * 0.06;
+    const reedGroup = new THREE.Group();
+    reedGroup.position.set(1.62, 0.68, 1.74);
+    reedGroup.rotation.y = a;
+    reedGroup.rotation.z = tilt;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.004, rh, 5), reedMat);
+    stem.position.y = rh / 2;
+    const plume = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.19, 7), plumeMat);
+    plume.position.y = rh + 0.05;
+    reedGroup.add(stem, plume);
+    group.add(reedGroup);
+  }
+  // Two small glass/white tea-light holders next to vase
+  for (const [cx, cz] of [
+    [1.82, 1.82],
+    [1.92, 1.74],
+  ]) {
+    const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.025, 0.065, 12), glossyWhiteMat);
+    holder.position.set(cx, 0.52, cz);
+    group.add(holder);
+  }
 
   // Two high-res framed paintings above sofa
   function addFramedArt(tex: THREE.Texture, x: number, y: number, z: number, w: number, h: number) {
@@ -605,6 +815,11 @@ export function buildFurniture(textures: ApartmentTextures): FurnitureResult {
   }
 
   addPlant(0.32, 0, 2.92, 1.45);
+  // Real potted windowsill plants in Vardagsrum (matches vardagsrum-1.webp!)
+  addPlant(0.06, 0.87, 1.38, 0.48);
+  addPlant(0.06, 0.87, 1.76, 0.54);
+  addPlant(0.06, 0.87, 2.12, 0.44);
+  addPlant(3.16, 0.87, 0.06, 0.52);
   addStandingDeskSetup(4.05, 0.46);
   addErgonomicOfficeChair(4.05, 1.08, 0.18);
 
